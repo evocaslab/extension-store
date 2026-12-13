@@ -1,0 +1,63 @@
+# Instructions for AI agents
+
+`extension-store` is a signed release format and store for self-hosted browser extensions. Keep it simple, readable and
+easy to extend; prefer the smallest change that solves the task.
+
+## Rules
+
+- **The repository is written to be public.** No private app, repository, organisation, person or host names, no home
+  paths, no real e-mail addresses in code, tests, docs or commit messages. Examples are invented (`sample-tool`,
+  `example.org`).
+- **No committed keys.** Tests make their keys when they run. No command prints a private key.
+- `docs/release-format.md` is the contract: change it in the same commit as the format, the error codes or the
+  verification order. A change a client must understand raises `schema_version`.
+- Error codes, `--json` documents and exit codes are parsed by callers: a change to them is a breaking change and goes
+  into the changelog.
+- `crates/core` does no I/O and reads no clock or randomness. Tests first for every check it makes, including the
+  refusal.
+- Lints live in the root `Cargo.toml` `[workspace.lints]`; every member has `[lints] workspace = true`. Fix a lint, do
+  not silence it; suppress only with `#[expect(lint, reason = "...")]`. No `unwrap`, `expect`, `panic` or `println!` in
+  production code.
+- `Cargo.lock` is committed and every command uses `--locked`; `rust-toolchain.toml` pins the compiler and
+  `rust-version` equals its minor. Add a dependency only with a reason in `[workspace.dependencies]`.
+- GitHub Actions run on GitHub-hosted runners only, pinned by commit SHA.
+- Change repo files with the Edit and Write tools, never `cat >`, `sed -i` or a heredoc through Bash.
+- Tasks live in the maintainer's backlog hub; this repo holds no backlog item files.
+
+## Workflow
+
+1. Never edit on `main`: work in a branch inside a worktree (`git worktree add -b <type>/<name> .worktrees/<name>
+   origin/main`); push every commit right away.
+2. `just q-fast` while editing; `just q-check` (the full gate) before calling it done.
+3. Commits are Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`).
+4. Land when the gate is green: merge `origin/main` into the branch, then land it into `main` through a pull request
+   (or the maintainer's landing tool); the gate runs on the merged tree.
+
+## Development flow
+
+dev-flow: tool
+
+This follows the maintainer's shared practice `practices/dev-flow.md`. A CLI tool and a library, so the library path:
+no environments, no deploy, release by tag `vX.Y.Z`. The path is the Atlas model `docs/architecture/dev-flow/`; change
+it with the hooks or recipes it describes.
+
+- T0 commit: the `pre-commit` prek hooks. T1 push: the `pre-push` hooks (docs, tests, cargo-deny). T2 landing:
+  `just q-check` on the merged tree. T3 after merge: `.github/workflows/check.yml` runs the same gate on push to `main`
+  and on pull requests, and `.github/workflows/dev-flow.yml` checks the flow rules as their own check. No scheduled T4
+  yet. No DAST: no web app yet.
+- `dev-flow.toml` names the tiers; the `dev-flow` prek hook (`tierline check`) holds this section to them.
+- Release: `just release <version> push`.
+- Changelog: a user-visible change adds its line to `CHANGELOG.md` under `Unreleased` in the same commit.
+- A refusal at commit or landing is fixed at its cause on the branch, then run again. Never `--no-verify` or `SKIP=`,
+  never a hand-written push to main; a weakened gate needs a `Gate-change:` line.
+- WIP is committed and pushed to the work branch too. An unlanded or WIP branch merges `origin/main` first, then
+  continues, and lands only by the dev flow.
+- Conformance: dev-flow
+
+## Layout
+
+- `crates/core/`: package `evocaslab-extension-store-core`, library `extension_store_core`.
+- `crates/cli/`: package `evocaslab-extension-store-cli`, binary `extension-store`.
+- `justfile` imports one module per area from `just/<module>.just`; recipes are `<prefix>-<action>` with a one-line
+  comment above: `q-` (group `quality`). The one exception is `release` (group `release`): release tooling calls it by
+  that name.

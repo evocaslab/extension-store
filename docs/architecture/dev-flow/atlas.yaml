@@ -1,0 +1,8 @@
+# extension-store's path from commit to a release tag as an Atlas model. Hand-written.
+format: atlas/0
+workspace: dev-flow
+title: "extension-store dev flow: tiers and release gate"
+sources:
+  - {repo: evocaslab/extension-store, path: ., model: docs/architecture/dev-flow/}
+imports: []
+exports: []
