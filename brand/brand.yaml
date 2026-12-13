@@ -1,0 +1,15 @@
+# Brand words of extension-store. DRAFT: a working name, no mark and no colours yet. Prose: ../docs/brand.md.
+schema: 1
+
+languages:
+  - {code: en, label: Eng, name: English}
+default_language: en
+
+name:
+  en: extension-store
+tagline:
+  en: "Updates your extension can trust."
+mission:
+  en: Gives a self-hosted browser extension safe updates without a vendor's store.
+vision:
+  en: No installed extension ever runs a package its publisher did not release for it.
