@@ -1,6 +1,6 @@
 # This repo's development flow; checked by `tierline check`.
 kind = "tool"
-tool = "0.3.0"
+tool = "0.3.1"
 
 [tiers]
 T0 = "git commit"
