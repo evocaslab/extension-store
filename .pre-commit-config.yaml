@@ -11,6 +11,8 @@ repos:
         args: [--markdown-linebreak-ext=md]
     -   id: end-of-file-fixer
     -   id: check-yaml
+        # pnpm's lock file holds two YAML documents.
+        exclude: ^client/pnpm-lock\.yaml$
     -   id: check-toml
     -   id: check-json
     -   id: check-added-large-files
@@ -99,6 +101,13 @@ repos:
         entry: bash -c 'cargo nextest run --workspace --all-features --locked && cargo test --doc --workspace --all-features --locked'
         language: system
         files: \.(rs|toml)$|^Cargo\.lock$
+        pass_filenames: false
+        stages: [pre-push]
+    -   id: client-check
+        name: client kit typecheck and tests
+        entry: just q-client
+        language: system
+        files: ^(client/|crates/|Cargo\.lock$|docs/release-format\.md$)
         pass_filenames: false
         stages: [pre-push]
     -   id: rust-deny

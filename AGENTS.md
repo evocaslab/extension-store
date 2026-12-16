@@ -58,6 +58,12 @@ it with the hooks or recipes it describes.
 
 - `crates/core/`: package `evocaslab-extension-store-core`, library `extension_store_core`.
 - `crates/cli/`: package `evocaslab-extension-store-cli`, binary `extension-store`.
+- `client/`: TypeScript client kit (`@evocaslab/extension-store-client`), its own `package.json`, pnpm lock, vitest and
+  tsc; `just q-client` runs it and is part of `just q-check`. It mirrors `crates/core` (rules, step order, error codes):
+  a format change changes both in one commit, and `client/test/cli.test.ts` must stay green. Extensions depend on it by
+  tag, so its public API in `client/src/index.ts` is versioned with the repository.
+- `.github/workflows/sign-release.yml`: the reusable release workflow other repositories call; its inputs are a public
+  interface. Never print the key; keep it in the temp folder step only.
 - `justfile` imports one module per area from `just/<module>.just`; recipes are `<prefix>-<action>` with a one-line
   comment above: `q-` (group `quality`). The one exception is `release` (group `release`): release tooling calls it by
   that name.

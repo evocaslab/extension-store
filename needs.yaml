@@ -17,7 +17,11 @@ needs:
      why: "runs the gate hooks", check: command, fix: uv tool install prek}
   - {kind: tool, name: uv, contexts: [develop], level: required, why: "installs prek and the needs app", check: command,
      fix: "install uv (https://docs.astral.sh/uv/getting-started/installation/)"}
-  - {kind: tool, name: node, contexts: [develop], level: optional, fallback: "skip the markdownlint hook locally",
-     why: "the markdownlint hook runs on Node", check: command, fix: "install Node LTS"}
-  - {kind: network, hosts: [crates.io, static.crates.io, github.com], contexts: [develop, test, release],
-     level: required, why: "the first build fetches crates and the advisory database", check: none}
+  - {kind: tool, name: node, min: "22.18", contexts: [develop, test], level: required,
+     why: "the client kit and the markdownlint hook run on Node", check: command, fix: "install Node LTS"}
+  - {kind: tool, name: pnpm, contexts: [develop, test], level: required,
+     why: "installs the client kit's dev dependencies", check: command,
+     fix: "install pnpm (https://pnpm.io/installation)"}
+  - {kind: network, hosts: [crates.io, static.crates.io, github.com, registry.npmjs.org],
+     contexts: [develop, test, release], level: required,
+     why: "the first build fetches crates, the advisory database and the client kit's npm packages", check: none}

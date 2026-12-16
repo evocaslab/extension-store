@@ -6,6 +6,10 @@
 
 ### Added
 
+- Client kit `client/` (`@evocaslab/extension-store-client`, TypeScript): `verifyRelease`, `verifyArtifact`,
+  `checkForUpdate`, `downloadUpdate`, `preparePackage` and `buildRelease`, with tests that cross-check the Rust command.
+- Reusable workflow `.github/workflows/sign-release.yml`: builds a zip, writes `release.json`, signs and verifies it.
+- Client-only error codes `bad_package`, `too_large` and `fetch_failed` (`docs/release-format.md`).
 - Release format 1: `release.json` with a detached Ed25519 signature, version order and channels
   (`docs/release-format.md`).
 - Library `extension_store_core`: verifies a signed release and its files.

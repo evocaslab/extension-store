@@ -5,8 +5,8 @@ Signed release format and store for self-hosted browser extensions.
 An extension that is not published through a browser vendor's store still needs safe updates. `extension-store` gives
 it one signed description of each release and a check that a client, a server and a person run the same way.
 
-Status: early. The release format, the verification library and the command line exist. The store server, the client
-kit for extensions and packaging into CRX or XPI do not exist yet.
+Status: early. The release format, the verification library, the command line, the TypeScript client kit and a reusable
+signing workflow exist. The store server and packaging into CRX or XPI do not exist yet.
 
 ## Quick start
 
@@ -43,6 +43,81 @@ extension-store verify --public-key ../sample-tool-keys/update-key.pub --extensi
 
 Exit codes: 0 done, 1 refused, 2 usage or file error.
 
+## Client kit for extensions
+
+`client/` is the TypeScript package `@evocaslab/extension-store-client`: the self-update check an extension runs, and the
+publisher's `release.json` builder. It follows [the release format](docs/release-format.md) and is cross-checked against
+the Rust command in its tests. No runtime dependencies; it uses WebCrypto (`Ed25519`, `SHA-256`) and `fetch`, so it
+runs in an extension page and in a service worker. It ships as TypeScript source: your bundler (WXT, Vite) compiles it.
+
+Add it by tag, never by branch. With pnpm, the `path:` fragment selects the subfolder:
+
+```bash
+pnpm add "github:evocaslab/extension-store#v0.1.0&path:/client"
+```
+
+That writes `"@evocaslab/extension-store-client": "github:evocaslab/extension-store#v0.1.0&path:/client"` to
+`package.json`; the lock file records the commit. (Checked with pnpm 12 against a local git repository; the first
+install of a tag needs network access to GitHub.)
+
+Check for an update and prepare it. The public key, `fetch` and the clock are arguments:
+
+```ts
+import { checkForUpdate, downloadUpdate, StoreError } from "@evocaslab/extension-store-client";
+
+const options = {
+  baseUrl: "https://files.example.org/sample-tool", // holds release.json, release.json.sig and the zip
+  publicKey: UPDATE_PUBLIC_KEY, // base64 of update-key.pub, built into the extension
+  extensionId: "sample-tool",
+  channel: "stable" as const,
+  installedVersion: browser.runtime.getManifest().version,
+  fetch: globalThis.fetch.bind(globalThis),
+  now: Date.now,
+};
+
+try {
+  const { release } = await checkForUpdate(options); // undefined when there is nothing newer
+  if (release) {
+    const prepared = await downloadUpdate(options, release, { manifest: browser.runtime.getManifest(), read: readOwnFile });
+    // prepared.changes: files added and changed, and the new permissions to tell the user about.
+    // prepared.files: the verified package, ready for the extension to write over its own folder.
+  }
+} catch (e) {
+  if (e instanceof StoreError) console.error(e.code); // the codes of docs/release-format.md, plus bad_package,
+  else throw e; //                                       too_large and fetch_failed
+}
+```
+
+Writing the files and reloading the extension is the extension's job; the kit never writes anything.
+
+### Releasing an extension
+
+The workflow [`sign-release.yml`](.github/workflows/sign-release.yml) (`workflow_call`) builds the extension, zips the
+built folder, writes `release.json` with the version read from the packaged manifest, signs it with the Rust command,
+verifies it against your public key as a client does, uploads the three files as a workflow artifact and, with
+`publish: true`, attaches them to the GitHub release of the tag. Call it pinned to a tag:
+
+```yaml
+jobs:
+  release:
+    permissions: { contents: write }
+    uses: evocaslab/extension-store/.github/workflows/sign-release.yml@v0.1.0
+    with:
+      store-ref: v0.1.0
+      extension-id: sample-tool
+      public-key: "<contents of update-key.pub>"
+      build-command: pnpm install --frozen-lockfile && pnpm build
+      dist-dir: .output/chrome-mv3
+      publish: true
+    secrets:
+      update-key: ${{ secrets.UPDATE_KEY }}
+```
+
+One-time setup: `extension-store keygen --dir <folder outside git>`, keep a backup of `update-key.pem`, store its
+contents as the secret `UPDATE_KEY` of the GitHub environment `release` (require a reviewer, allow tags only), and put
+`update-key.pub` into the extension. The tag must equal `v` plus the manifest version and the changelog needs a
+`## [<version>]` section (inputs `require-tag` and `changelog`).
+
 ## Use with AI agents
 
 `--json` prints one document with `schema_version`, `command`, `ok` and, on failure, `error.code`. The skill in
@@ -67,8 +142,9 @@ Exit codes: 0 done, 1 refused, 2 usage or file error.
 | `just` (tool) | develop, release | required | the gate and the release are recipes |
 | `prek` (tool) | develop, release | required | runs the gate hooks |
 | `uv` (tool) | develop | required | installs prek and the needs app |
-| `node` (tool) | develop | optional | the markdownlint hook runs on Node |
-| `crates.io,static.crates.io,github.com` (network) | develop, test, release | required | the first build fetches crates and the advisory database |
+| `node` (tool) | develop, test | required | the client kit and the markdownlint hook run on Node |
+| `pnpm` (tool) | develop, test | required | installs the client kit's dev dependencies |
+| `crates.io,static.crates.io,github.com,registry.npmjs.org` (network) | develop, test, release | required | the first build fetches crates, the advisory database and the client kit's npm packages |
 <!-- needs:end -->
 
 ## License
