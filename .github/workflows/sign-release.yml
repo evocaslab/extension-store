@@ -148,7 +148,9 @@ jobs:
           mkdir "$RUNNER_TEMP/keys"
           printf '%s\n' "$UPDATE_KEY" > "$RUNNER_TEMP/keys/update-key.pem"
       - name: Sign release.json
-        run: extension-store sign --key "$RUNNER_TEMP/keys/update-key.pem" "${{ steps.release.outputs.out }}/release.json"
+        env:
+          OUT: ${{ steps.release.outputs.out }}
+        run: extension-store sign --key "$RUNNER_TEMP/keys/update-key.pem" "$OUT/release.json"
       - name: Remove the signing key
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"
@@ -157,10 +159,11 @@ jobs:
           PUBLIC_KEY: ${{ inputs.public-key }}
           EXTENSION_ID: ${{ inputs.extension-id }}
           CHANNEL: ${{ inputs.channel }}
+          OUT: ${{ steps.release.outputs.out }}
         run: |
           printf '%s\n' "$PUBLIC_KEY" > "$RUNNER_TEMP/update-key.pub"
           extension-store verify --public-key "$RUNNER_TEMP/update-key.pub" --extension-id "$EXTENSION_ID" \
-            --channel "$CHANNEL" --artifacts "${{ steps.release.outputs.out }}" "${{ steps.release.outputs.out }}/release.json"
+            --channel "$CHANNEL" --artifacts "$OUT" "$OUT/release.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ inputs.extension-id }}
