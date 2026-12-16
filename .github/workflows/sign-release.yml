@@ -10,7 +10,7 @@ name: sign-release
 #   jobs:
 #     release:
 #       permissions: {contents: write}
-#       uses: evocaslab/extension-store/.github/workflows/sign-release.yml@v0.1.0
+#       uses: evocaslab/extension-store/.github/workflows/sign-release.yml@<tag commit SHA>  # v0.1.0
 #       with:
 #         store-ref: v0.1.0
 #         extension-id: sample-tool
