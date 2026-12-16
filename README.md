@@ -57,8 +57,9 @@ pnpm add "github:evocaslab/extension-store#v0.1.0&path:/client"
 ```
 
 That writes `"@evocaslab/extension-store-client": "github:evocaslab/extension-store#v0.1.0&path:/client"` to
-`package.json`; the lock file records the commit. (Checked with pnpm 12 against a local git repository; the first
-install of a tag needs network access to GitHub.)
+`package.json`; the lock file records the commit. (Checked with pnpm 12 against a local git repository, ref plus
+`&path:/client`; the first install of a tag needs network access to GitHub. Node itself will not run TypeScript from
+`node_modules`, so the package is meant to be bundled, not imported by plain Node.)
 
 Check for an update and prepare it. The public key, `fetch` and the clock are arguments:
 
