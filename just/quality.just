@@ -15,7 +15,15 @@ q-check:
     cargo nextest run --workspace --all-features --locked
     cargo test --doc --workspace --all-features --locked
     cargo deny check
+    just q-client
     prek run --all-files
+
+# Client kit (client/): locked install, typecheck, tests; the tests cross-check the built Rust command
+[group('quality')]
+q-client:
+    pnpm --dir client install --frozen-lockfile
+    pnpm --dir client typecheck
+    pnpm --dir client test
 
 # Rust tests only (cargo nextest, then the doc tests nextest skips)
 [group('quality')]

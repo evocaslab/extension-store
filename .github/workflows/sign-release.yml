@@ -1,0 +1,180 @@
+name: sign-release
+
+# Reusable workflow for an extension's own repository: build the extension, zip the built folder, write `release.json`
+# (client/scripts/make-release.ts), sign it with `extension-store sign` and check the result the way a client does
+# (`extension-store verify`, against the public key the extension ships). The files are uploaded as a workflow artifact
+# and, with `publish: true`, attached to the GitHub release of the tag.
+#
+# Call it from the extension's release workflow, pinned to a tag of this repository (the same tag as `store-ref`):
+#
+#   jobs:
+#     release:
+#       permissions: {contents: write}
+#       uses: evocaslab/extension-store/.github/workflows/sign-release.yml@<tag commit SHA>  # v0.1.0
+#       with:
+#         store-ref: v0.1.0
+#         extension-id: sample-tool
+#         public-key: <base64 of update-key.pub>
+#         build-command: pnpm install --frozen-lockfile && pnpm build
+#         dist-dir: .output/chrome-mv3
+#         publish: true
+#       secrets:
+#         update-key: ${{ secrets.UPDATE_KEY }}
+#
+# The signing key is the secret `update-key` (the contents of update-key.pem), written to a temporary folder of the runner
+# for the one signing step and removed after. The job runs in the GitHub environment `environment` so that a reviewer
+# and a tag rule can guard the secret. It runs on a GitHub-hosted runner; actions are pinned by commit SHA.
+# Docs: README.md "Releasing an extension".
+on:
+  workflow_call:
+    inputs:
+      store-ref:
+        description: The tag of extension-store whose command and scripts are used; use the tag this workflow is pinned to.
+        type: string
+        required: true
+      extension-id:
+        description: The store's name of the extension (2 to 64 of a-z, 0-9, -).
+        type: string
+        required: true
+      public-key:
+        description: The publisher's public key, base64 of the raw 32 bytes (update-key.pub). The signature is checked against it.
+        type: string
+        required: true
+      dist-dir:
+        description: The built extension folder to zip (holds manifest.json), relative to working-directory.
+        type: string
+        required: true
+      build-command:
+        description: A shell command that builds dist-dir; empty when it is already there.
+        type: string
+        default: ""
+      working-directory:
+        description: Where build-command runs and dist-dir is looked up, relative to the repository root.
+        type: string
+        default: .
+      channel:
+        description: stable or beta.
+        type: string
+        default: stable
+      browsers:
+        description: 'JSON list of {"name": "chromium" or "firefox", "min_version": "<version>"}.'
+        type: string
+        default: '[{"name":"chromium","min_version":"120"}]'
+      changelog:
+        description: The changelog whose section for the version becomes the release notes; empty for no notes.
+        type: string
+        default: CHANGELOG.md
+      require-tag:
+        description: Fail unless the run is for a tag equal to v plus the manifest version.
+        type: boolean
+        default: true
+      publish:
+        description: Attach the files to the GitHub release of the tag (needs contents write).
+        type: boolean
+        default: false
+      environment:
+        description: The GitHub environment that holds the secret.
+        type: string
+        default: release
+    secrets:
+      update-key:
+        description: The private signing key, the contents of update-key.pem.
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: write # only used to attach files when `publish` is true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: evocaslab/extension-store
+          ref: ${{ inputs.store-ref }}
+          path: .extension-store
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+          # A release job restores and saves no cache: a cache it could write is a poisoning path into the package.
+          package-manager-cache: false
+      - name: Build the extension
+        if: inputs.build-command != ''
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          BUILD_COMMAND: ${{ inputs.build-command }}
+        run: bash -euo pipefail -c "$BUILD_COMMAND"
+      - name: Build the extension-store command
+        working-directory: .extension-store
+        run: |
+          rustup toolchain install
+          cargo install --locked --path crates/cli --root "$RUNNER_TEMP/extension-store"
+          echo "$RUNNER_TEMP/extension-store/bin" >> "$GITHUB_PATH"
+      - name: Zip the folder and write release.json
+        id: release
+        env:
+          DIST_DIR: ${{ inputs.dist-dir }}
+          WORKDIR: ${{ inputs.working-directory }}
+          EXTENSION_ID: ${{ inputs.extension-id }}
+          CHANNEL: ${{ inputs.channel }}
+          BROWSERS: ${{ inputs.browsers }}
+          CHANGELOG: ${{ inputs.changelog }}
+          REQUIRE_TAG: ${{ inputs.require-tag }}
+        run: |
+          out="$RUNNER_TEMP/release"
+          mkdir "$out"
+          version="$(jq -r .version "$WORKDIR/$DIST_DIR/manifest.json")"
+          name="${EXTENSION_ID}-${version}.zip"
+          (cd "$WORKDIR/$DIST_DIR" && zip -X -q -r -9 "$out/$name" .)
+          args=(--zip "$out/$name" --extension-id "$EXTENSION_ID" --channel "$CHANNEL" --build "$GITHUB_SHA" --browsers "$BROWSERS")
+          if [ -n "$CHANGELOG" ]; then args+=(--changelog "$CHANGELOG"); fi
+          if [ "$REQUIRE_TAG" = true ]; then args+=(--tag "$GITHUB_REF_NAME"); fi
+          node .extension-store/client/scripts/make-release.ts "${args[@]}"
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+      - name: Put the signing key in a temp dir
+        env:
+          UPDATE_KEY: ${{ secrets.update-key }}
+        run: |
+          test -n "$UPDATE_KEY" || { echo "The secret update-key is empty or missing." >&2; exit 1; }
+          umask 077
+          mkdir "$RUNNER_TEMP/keys"
+          printf '%s\n' "$UPDATE_KEY" > "$RUNNER_TEMP/keys/update-key.pem"
+      - name: Sign release.json
+        run: extension-store sign --key "$RUNNER_TEMP/keys/update-key.pem" "${{ steps.release.outputs.out }}/release.json"
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
+      - name: Verify as a client does
+        env:
+          PUBLIC_KEY: ${{ inputs.public-key }}
+          EXTENSION_ID: ${{ inputs.extension-id }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          printf '%s\n' "$PUBLIC_KEY" > "$RUNNER_TEMP/update-key.pub"
+          extension-store verify --public-key "$RUNNER_TEMP/update-key.pub" --extension-id "$EXTENSION_ID" \
+            --channel "$CHANNEL" --artifacts "${{ steps.release.outputs.out }}" "${{ steps.release.outputs.out }}/release.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ inputs.extension-id }}
+          path: ${{ steps.release.outputs.out }}
+          if-no-files-found: error
+      - name: Attach the files to the release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT: ${{ steps.release.outputs.out }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$OUT"/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$OUT"/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
+              --generate-notes
+          fi

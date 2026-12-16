@@ -1,0 +1,14 @@
+# The version `repos-release` checks and a tag names: the store tool's (the Rust workspace); the TypeScript client keeps
+# the same number while it is unreleased on its own.
+format: versions/0
+parts:
+  - id: release
+    kind: app
+    scheme: semver
+    source: {file: Cargo.toml, key: workspace.package.version}
+    paths: [Cargo.toml, Cargo.lock, crates/**, CHANGELOG.md]
+  - id: client
+    kind: package
+    scheme: semver
+    source: {file: client/package.json, key: version}
+    paths: [client/**]

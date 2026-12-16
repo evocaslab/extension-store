@@ -3,7 +3,8 @@
 A release is one version of one extension on one channel. The publisher describes it in `release.json` and signs that
 file. A store or a folder only carries the files: a client trusts the signature, not the place it downloaded from.
 
-The code of this page is the crate `crates/core`; `crates/cli` is the command line around it.
+The code of this page is the crate `crates/core`; `crates/cli` is the command line around it. `client/` is the same
+checks in TypeScript for extensions and for the release workflow; its tests run the command against it.
 
 ## Files
 
@@ -109,6 +110,10 @@ When the new manifest asks for more permissions than the installed one, the clie
 
 `bad_public_key`, `bad_private_key`, `bad_signature`, `malformed_release`, `unsupported_schema`, `wrong_extension`,
 `wrong_channel`, `not_newer`, `unknown_artifact`, `artifact_mismatch`.
+
+The TypeScript client kit adds three codes for what only a client meets: `bad_package` (the package is not a zip, has
+no `manifest.json`, or its manifest version differs from the release: step 6), `too_large` (a download is larger than
+its limit) and `fetch_failed`.
 
 ## Planned: publishing and serving
 

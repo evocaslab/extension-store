@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest";
+
+import { checkForUpdate, downloadUpdate, preparePackage, StoreError, unzip } from "../src/index.ts";
+import type { FetchFn, Installed, UpdateOptions } from "../src/index.ts";
+import { buildRelease } from "../src/publish.ts";
+import { makeKeys, MANIFEST, packageBytes, signedRelease, zip } from "./helpers.ts";
+
+const keys = makeKeys();
+const BASE = "https://files.example.org/sample-tool/";
+
+function server(files: Record<string, Uint8Array | string>, seen: string[] = []): FetchFn {
+  return (url) => {
+    seen.push(url);
+    const file = files[decodeURIComponent(url.slice(BASE.length - 1))];
+    return Promise.resolve(file === undefined ? new Response("no", { status: 404 }) : new Response(file.slice() as BodyInit));
+  };
+}
+
+function options(fetch: FetchFn, installedVersion = "1.1.0"): UpdateOptions {
+  return {
+    baseUrl: BASE,
+    publicKey: keys.publicKey,
+    extensionId: "sample-tool",
+    channel: "stable",
+    installedVersion,
+    fetch,
+    now: () => 1_700_000_000_000,
+  };
+}
+
+const own = new Map([
+  ["manifest.json", '{"version":"1.1.0"}'],
+  ["app.html", "<p>old</p>"],
+  ["same.js", "x"],
+]);
+const installed: Installed = {
+  manifest: { permissions: ["storage"] },
+  read: (path) => {
+    const content = own.get(path);
+    return Promise.resolve(content === undefined ? undefined : new TextEncoder().encode(content));
+  },
+};
+
+async function code(work: Promise<unknown>): Promise<string> {
+  return work.then(
+    () => "accepted",
+    (e: unknown) => (e instanceof StoreError ? e.code : `not a StoreError: ${String(e)}`),
+  );
+}
+
+async function published() {
+  const { json, signature, bytes } = await signedRelease(keys);
+  return {
+    json,
+    bytes,
+    files: { "/release.json": json, "/release.json.sig": signature, "/sample-tool-1.2.0.zip": bytes },
+  };
+}
+
+describe("checkForUpdate", () => {
+  it("finds a newer signed release, with the clock it was given, and asks the base URL only", async () => {
+    const { files } = await published();
+    const seen: string[] = [];
+    const check = await checkForUpdate(options(server(files, seen)));
+    expect(check.release?.version).toBe("1.2.0");
+    expect(check.checkedAt).toBe(1_700_000_000_000);
+    expect(seen).toEqual([`${BASE}release.json`, `${BASE}release.json.sig`]);
+  });
+
+  it("says there is nothing new when the installed version is the same or newer", async () => {
+    const { files } = await published();
+    expect((await checkForUpdate(options(server(files), "1.2.0"))).release).toBeUndefined();
+    expect((await checkForUpdate(options(server(files), "2.0"))).release).toBeUndefined();
+  });
+
+  it("refuses a release signed by another key and one that was changed", async () => {
+    const { files, json } = await published();
+    const foreign = { ...files, "/release.json.sig": makeKeys().sign(json) };
+    expect(await code(checkForUpdate(options(server(foreign))))).toBe("bad_signature");
+    const changed = { ...files, "/release.json": json.replace("Fixes.", "Other.") };
+    expect(await code(checkForUpdate(options(server(changed))))).toBe("bad_signature");
+  });
+
+  it("reports a failed fetch and an oversized answer", async () => {
+    expect(await code(checkForUpdate(options(server({}))))).toBe("fetch_failed");
+    const failing: FetchFn = () => Promise.reject(new Error("offline"));
+    expect(await code(checkForUpdate(options(failing)))).toBe("fetch_failed");
+    const big = server({ "/release.json": "x".repeat(2 * 1024 * 1024), "/release.json.sig": "" });
+    expect(await code(checkForUpdate(options(big)))).toBe("too_large");
+  });
+});
+
+describe("downloadUpdate", () => {
+  it("downloads, verifies and says what would change", async () => {
+    const { files } = await published();
+    const settings = options(server(files));
+    const { release } = await checkForUpdate(settings);
+    const prepared = await downloadUpdate(settings, release as NonNullable<typeof release>, installed);
+    expect(prepared.changes).toEqual({ added: 0, changed: 2, permissions: ["alarms", "https://example.org/*"] });
+    expect(prepared.files.get("app.html")).toEqual(new TextEncoder().encode("<p>new</p>"));
+  });
+
+  it("refuses a package that is not the one the release lists, and a download larger than its size", async () => {
+    const { files } = await published();
+    const settings = options(server(files));
+    const { release } = await checkForUpdate(settings);
+    const listed = release as NonNullable<typeof release>;
+    const other = packageBytes({ ...MANIFEST, name: "Evil" });
+    expect(await code(downloadUpdate(options(server({ ...files, "/sample-tool-1.2.0.zip": other })), listed, installed))).toBe(
+      "artifact_mismatch",
+    );
+    const long = new Uint8Array([...packageBytes(), 0]);
+    expect(await code(downloadUpdate(options(server({ ...files, "/sample-tool-1.2.0.zip": long })), listed, installed))).toBe(
+      "too_large",
+    );
+  });
+});
+
+describe("preparePackage", () => {
+  it("refuses a package whose manifest has another version than the release, or none", async () => {
+    const { json } = await signedRelease(keys);
+    const { parseRelease } = await import("../src/index.ts");
+    const release = parseRelease(new TextEncoder().encode(json));
+    expect(await code(preparePackage(packageBytes({ ...MANIFEST, version: "1.2.1" }), release, installed))).toBe("bad_package");
+    expect(await code(preparePackage(zip({ "app.html": "x" }), release, installed))).toBe("bad_package");
+    expect(await code(preparePackage(new Uint8Array(40), release, installed))).toBe("bad_package");
+    expect(await code(preparePackage(packageBytes({ ...MANIFEST, version: "1.2" }), release, installed))).toBe("accepted");
+  });
+
+  it("refuses file names that leave the folder", async () => {
+    await expect(unzip(zip({ "../x": "1" }))).rejects.toThrow("bad name");
+  });
+});
+
+describe("buildRelease", () => {
+  it("refuses a manifest whose version differs and a document that breaks a rule", async () => {
+    const bytes = packageBytes();
+    const base = {
+      extensionId: "sample-tool",
+      version: "1.2.0",
+      build: "0123abc",
+      channel: "stable" as const,
+      browsers: [{ name: "chromium" as const, min_version: "120" }],
+      manifest: MANIFEST,
+      artifacts: [{ name: "sample-tool-1.2.0.zip", kind: "zip" as const, bytes }],
+      releaseNotes: "",
+    };
+    expect(await code(buildRelease({ ...base, version: "1.3.0" }))).toBe("bad_package");
+    expect(await code(buildRelease({ ...base, build: "not-a-commit" }))).toBe("malformed_release");
+    expect(await code(buildRelease({ ...base, artifacts: [] }))).toBe("malformed_release");
+  });
+});
