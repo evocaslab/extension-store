@@ -1,4 +1,6 @@
 # extension-store's path from commit to a release tag as an Atlas model. Hand-written.
+# Checked against the workflows on 2026-12-16 (sign-release.yml now passes step outputs through an env variable;
+# no tier or step changed).
 format: atlas/0
 workspace: dev-flow
 title: "extension-store dev flow: tiers and release gate"
