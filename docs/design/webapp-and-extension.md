@@ -160,8 +160,8 @@ file:// page, extension matching "file:///*": typeof chrome.runtime: object | pi
 same, after "Allow access to file URLs" was turned off in the profile: ping still works
 ```
 
-So the brief's assumption that a `file://` page cannot use `externally_connectable` did not hold here: with a
-`file:///*` match it can, even with file access off. The docs do not mention `file:` URLs [10]. It is still a poor
+So a `file://` page can use `externally_connectable` here: with a `file:///*` match it works, even with file access
+off. The docs do not mention `file:` URLs [10]. It is still a poor
 bridge: every local HTML file on the machine then reaches the extension, and `sender.origin` is only `file://`. Use an
 `https` origin.
 
