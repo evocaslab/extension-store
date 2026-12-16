@@ -10,6 +10,8 @@ name: sign-release
 #   jobs:
 #     release:
 #       permissions: {contents: write}
+#       # the SHA is `git rev-parse v0.1.0^{commit}`: the id of the tag's commit, NOT the annotated tag object
+#       # (`git rev-parse v0.1.0`), which makes the run fail at startup with no jobs and no message
 #       uses: evocaslab/extension-store/.github/workflows/sign-release.yml@<tag commit SHA>  # v0.1.0
 #       with:
 #         store-ref: v0.1.0

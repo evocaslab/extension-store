@@ -51,6 +51,8 @@ dirty="$(git status --porcelain)"
 
 git tag -a "${tag}" -m "Release ${tag}"
 echo "release: created tag ${tag} on ${head:0:7}"
+# The tag is annotated: its own object id is not a commit. A `uses: ...@<id>` pin needs the commit id below.
+echo "release: pin consumers to the commit id $(git rev-parse "${tag}^{commit}")  (git rev-parse ${tag}^{commit}), not the tag object id"
 if [[ "${push}" == push ]]; then
     git push origin "${tag}"
     echo "release: pushed ${tag}"

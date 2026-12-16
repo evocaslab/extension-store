@@ -114,6 +114,10 @@ jobs:
       update-key: ${{ secrets.UPDATE_KEY }}
 ```
 
+To pin by commit id instead of the tag name, use the tag's **commit**, not the id of the annotated tag object:
+`git rev-parse v0.1.0^{commit}` (not `git rev-parse v0.1.0`). GitHub cannot resolve a tag object id in `uses:`; the run
+then fails at startup with no message and no jobs. `scripts/release/release.sh` prints the right id after tagging.
+
 One-time setup: `extension-store keygen --dir <folder outside git>`, keep a backup of `update-key.pem`, store its
 contents as the secret `UPDATE_KEY` of the GitHub environment `release` (require a reviewer, allow tags only), and put
 `update-key.pub` into the extension. The tag must equal `v` plus the manifest version and the changelog needs a
