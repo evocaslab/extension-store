@@ -44,6 +44,9 @@ how Chrome treats the folder while it is being replaced. The first build step te
 1. For each extension, first ask whether a web app or PWA does the job. If it does, ship that.
 2. Otherwise ship the unpacked extension with the user-level updater.
 
+What a web app can do, how it updates and is hosted, and how it talks to a companion extension:
+[web app and extension](webapp-and-extension.md).
+
 Packaging under this route: the publisher ships the `zip` artifact with `release.json` and its signature. `crx` and
 `xpi` stay optional in the format and are not what Chrome users install.
 
