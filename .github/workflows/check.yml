@@ -33,11 +33,16 @@ jobs:
           node-version: lts/*
           package-manager-cache: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
       - name: toolchain from rust-toolchain.toml
         run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-nextest@0.9.149,cargo-deny@0.20.2
       - name: gate tools
         run: |
-          cargo install --locked cargo-nextest@0.9.149 cargo-deny@0.20.2
           uv tool install rust-just
           uv tool install prek
       - name: gate
