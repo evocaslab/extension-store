@@ -112,12 +112,29 @@ jobs:
         env:
           BUILD_COMMAND: ${{ inputs.build-command }}
         run: bash -euo pipefail -c "$BUILD_COMMAND"
-      - name: Build the extension-store command
+      # The binary of the `store-ref` release when it has one: it must be attested by release.yml for that tag and the
+      # commit checked out above, or the job fails. Without one (an older tag, a commit id) it is built here.
+      - name: Get the extension-store command
         working-directory: .extension-store
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STORE_REF: ${{ inputs.store-ref }}
         run: |
-          rustup toolchain install
-          cargo install --locked --path crates/cli --root "$RUNNER_TEMP/extension-store"
-          echo "$RUNNER_TEMP/extension-store/bin" >> "$GITHUB_PATH"
+          bin="$RUNNER_TEMP/extension-store/bin"
+          asset=extension-store-x86_64-unknown-linux-gnu
+          mkdir -p "$bin"
+          if gh release download "$STORE_REF" --repo evocaslab/extension-store --pattern "$asset" --dir "$bin"; then
+            gh attestation verify "$bin/$asset" --repo evocaslab/extension-store \
+              --signer-workflow evocaslab/extension-store/.github/workflows/release.yml \
+              --source-ref "refs/tags/$STORE_REF" --source-digest "$(git rev-parse HEAD)" --deny-self-hosted-runners
+            mv "$bin/$asset" "$bin/extension-store"
+            chmod +x "$bin/extension-store"
+          else
+            echo "No prebuilt command for $STORE_REF; building it from source."
+            rustup toolchain install
+            cargo install --locked --path crates/cli --root "$RUNNER_TEMP/extension-store"
+          fi
+          echo "$bin" >> "$GITHUB_PATH"
       - name: Zip the folder and write release.json
         id: release
         env:
@@ -135,7 +152,7 @@ jobs:
           name="${EXTENSION_ID}-${version}.zip"
           (cd "$WORKDIR/$DIST_DIR" && zip -X -q -r -9 "$out/$name" .)
           args=(--zip "$out/$name" --extension-id "$EXTENSION_ID" --channel "$CHANNEL" --build "$GITHUB_SHA" --browsers "$BROWSERS")
-          if [ -n "$CHANGELOG" ]; then args+=(--changelog "$CHANGELOG"); fi
+          if [ -n "$CHANGELOG" ]; then args+=(--changelog "$CHANGELOG" --notes-out "$RUNNER_TEMP/release-notes.md"); fi
           if [ "$REQUIRE_TAG" = true ]; then args+=(--tag "$GITHUB_REF_NAME"); fi
           node .extension-store/client/scripts/make-release.ts "${args[@]}"
           echo "out=$out" >> "$GITHUB_OUTPUT"
@@ -174,10 +191,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           OUT: ${{ steps.release.outputs.out }}
+        # The notes are the changelog section; without a changelog, GitHub's own (and an existing release keeps its notes).
         run: |
+          notes="$RUNNER_TEMP/release-notes.md"
+          create_notes=(--generate-notes)
+          if [ -f "$notes" ]; then create_notes=(--notes-file "$notes"); fi
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$OUT"/* --repo "$GITHUB_REPOSITORY" --clobber
+            if [ -f "$notes" ]; then
+              gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file "$notes"
+            fi
           else
             gh release create "$GITHUB_REF_NAME" "$OUT"/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
-              --generate-notes
+              "${create_notes[@]}"
           fi

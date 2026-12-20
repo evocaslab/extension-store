@@ -109,7 +109,9 @@ Writing the files and reloading the extension is the extension's job; the kit ne
 The workflow [`sign-release.yml`](.github/workflows/sign-release.yml) (`workflow_call`) builds the extension, zips the
 built folder, writes `release.json` with the version read from the packaged manifest, signs it with the Rust command,
 verifies it against your public key as a client does, uploads the three files as a workflow artifact and, with
-`publish: true`, attaches them to the GitHub release of the tag. Call it pinned to a tag:
+`publish: true`, attaches them to the GitHub release of the tag, with the version's changelog section as its notes. The
+command is the attested binary of the `store-ref` release, or built from source when that release has none. Call it
+pinned to a tag:
 
 ```yaml
 jobs:
