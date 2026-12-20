@@ -9,6 +9,7 @@
 
 ### Changed
 
+- A GitHub release of this repository shows the version's section of this file as its notes.
 - Docs and `scripts/release/release.sh` name the tag's commit id (`git rev-parse <tag>^{commit}`) for a `uses:` pin;
   the annotated tag object id fails at startup.
 
