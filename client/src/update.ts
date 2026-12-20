@@ -36,7 +36,11 @@ const MAX_RELEASE_BYTES = 1024 * 1024;
 const MAX_SIGNATURE_BYTES = 1024;
 
 function join(base: string, name: string): string {
-  return `${base.replace(/\/+$/, "")}/${encodeURIComponent(name)}`;
+  let end = base.length;
+  while (end > 0 && base[end - 1] === "/") {
+    end -= 1;
+  }
+  return `${base.slice(0, end)}/${encodeURIComponent(name)}`;
 }
 
 /** Reads a response body, refusing more than `limit` bytes (checked while reading, not only by the header). */

@@ -11,8 +11,8 @@ use extension_store_core::{
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
-const PRIVATE_KEY_FILE: &str = "update-key.pem";
-const PUBLIC_KEY_FILE: &str = "update-key.pub";
+const PRIVATE_KEY_FILE_NAME: &str = "update-key.pem";
+const PUBLIC_KEY_FILE_NAME: &str = "update-key.pub";
 
 /// What a command that succeeded has to say.
 pub(crate) struct Report {
@@ -86,8 +86,8 @@ fn write_new(path: &Path, content: &str, secret: bool) -> Result<(), Failure> {
 }
 
 pub(crate) fn keygen(dir: &Path) -> Result<Report, Failure> {
-    let private_path = dir.join(PRIVATE_KEY_FILE);
-    let public_path = dir.join(PUBLIC_KEY_FILE);
+    let private_path = dir.join(PRIVATE_KEY_FILE_NAME);
+    let public_path = dir.join(PUBLIC_KEY_FILE_NAME);
     if let Some(found) = [&private_path, &public_path]
         .into_iter()
         .find(|path| path.exists())

@@ -1,14 +1,14 @@
-# Structural markdown checks only; style rules that most docs do not follow are off.
+# markdownlint for this repo: the default rule set, minus the style rules the docs do not follow.
 default: true
-MD013: false  # line length
-MD033: false  # inline HTML
-MD041: false  # first line a heading
-MD024: false  # duplicate headings
-MD036: false  # emphasis as heading
-MD060: false  # table column style
-MD025: false  # the user guides use many H1 sections
-MD029: false  # ordered list numbering style
-MD034: false  # bare URLs
-MD022: false  # blanks around headings
-MD031: false  # blanks around fences
-MD032: false  # blanks around lists
+MD013: false  # no line-length limit
+MD022: false  # headings need no surrounding blank lines
+MD024: false  # repeated heading text is fine
+MD025: false  # the user guides open several sections with an H1
+MD029: false  # any ordered-list numbering
+MD031: false  # fences need no surrounding blank lines
+MD032: false  # lists need no surrounding blank lines
+MD033: false  # inline HTML is allowed
+MD034: false  # bare URLs are allowed
+MD036: false  # bold text may act as a heading
+MD041: false  # the first line need not be a heading
+MD060: false  # any table column style

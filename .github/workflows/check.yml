@@ -28,16 +28,19 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: client/package.json
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           package-manager-cache: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: toolchain from rust-toolchain.toml
         run: rustup show
+      # Prebuilt binaries: compiling these two from source took 6 of the job's 7.4 minutes.
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-nextest@0.9.149,cargo-deny@0.20.2
       - name: gate tools
         run: |
-          cargo install --locked cargo-nextest@0.9.149 cargo-deny@0.20.2
           uv tool install rust-just
           uv tool install prek
       - name: gate

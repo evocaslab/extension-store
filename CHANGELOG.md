@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Client kit: stripping trailing slashes from the release base URL no longer backtracks on long runs of `/`
+  (code scanning `js/polynomial-redos`).
+
+### Changed
+
+- Docs and `scripts/release/release.sh` name the tag's commit id (`git rev-parse <tag>^{commit}`) for a `uses:` pin;
+  the annotated tag object id fails at startup.
+
 ## [0.1.0] - not released yet
 
 ### Added

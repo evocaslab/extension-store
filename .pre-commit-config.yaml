@@ -75,7 +75,7 @@ repos:
         name: dev-flow
         entry: tierline check
         language: python
-        additional_dependencies: ["evocaslab-tierline==0.3.1"]
+        additional_dependencies: ["evocaslab-tierline==0.3.3"]
         pass_filenames: false
     -   id: rust-fmt
         name: cargo fmt
@@ -117,12 +117,22 @@ repos:
         files: ^(Cargo\.(toml|lock)|deny\.toml)$
         pass_filenames: false
         stages: [pre-push]
-- repo: local
-  hooks:
-    - id: no-backlog-files
-      # Items live in the backlog hub: no docs/backlog item file in a commit.
-      name: no backlog item files
-      entry: tierline backlog-files
-      language: python
-      additional_dependencies: ["evocaslab-tierline==0.3.1"]
-      files: ^docs/backlog/B-[^/]*\.md$
+    -   id: ommascan
+        # Ommascan static scan, public preset (Semgrep rules, osv, gitleaks history), `just q-ommascan`. Manual stage:
+        # it needs `ommascan` on PATH and OMMASCAN_RULES set to its rules directory.
+        name: ommascan (public preset)
+        entry: bash -c 'OMMASCAN_SEMGREP="${OMMASCAN_SEMGREP:-uvx --from semgrep
+          semgrep}" ommascan scan static . --rules "${OMMASCAN_RULES:?set
+          OMMASCAN_RULES to the ommascan rules directory}" --preset public
+          --fail-on medium'
+        language: system
+        stages: [manual]
+        always_run: true
+        pass_filenames: false
+    -   id: no-backlog-files
+        # Items live in the backlog hub: no docs/backlog item file in a commit.
+        name: no backlog item files
+        entry: tierline backlog-files
+        language: python
+        additional_dependencies: ["evocaslab-tierline==0.3.3"]
+        files: ^docs/backlog/B-[^/]*\.md$
