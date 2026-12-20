@@ -8,6 +8,19 @@ it one signed description of each release and a check that a client, a server an
 Status: early. The release format, the verification library, the command line, the TypeScript client kit and a reusable
 signing workflow exist. The store server and packaging into CRX or XPI do not exist yet.
 
+## In plain words
+
+Browser extensions distributed outside the Chrome or Firefox public stores still need a safe way to update.
+`extension-store` gives each release a signed file list (`release.json` and `release.json.sig`) so the extension can
+check that an update really came from you and was not tampered with. It includes a command-line tool
+(`extension-store`) to create keys and sign or check releases, a TypeScript client kit that runs inside the extension,
+and a reusable GitHub workflow (`sign-release.yml`) to automate building and signing. It is built for developers and
+teams who self-host browser extensions and want safe updates without going through a vendor store.
+
+For example, if you host `sample-tool` at `https://files.example.org/sample-tool`, you sign each new release with your
+private key and upload the zip, `release.json`, and `release.json.sig`; the installed extension checks the signature
+using the public key built into it and only prepares the update when every check passes.
+
 ## Quick start
 
 Needs the Rust toolchain that `rust-toolchain.toml` names ([rustup](https://rustup.rs) installs it).
