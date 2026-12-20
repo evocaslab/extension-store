@@ -9,12 +9,38 @@ on:
 permissions: {}
 
 jobs:
+  # The command that sign-release.yml downloads, built without a cache and with a read-only token.
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: build the command
+        run: |
+          rustup toolchain install
+          cargo build --release --locked -p evocaslab-extension-store-cli
+          mkdir dist
+          cp target/release/extension-store dist/extension-store-x86_64-unknown-linux-gnu
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: command
+          path: dist
+          if-no-files-found: error
+
   release:
     name: release
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write # signs the build provenance attestation
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,6 +54,13 @@ jobs:
             echo "tag ${TAG} is not Cargo.toml version ${version}" >&2
             exit 1
           fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: command
+          path: dist
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/extension-store-x86_64-unknown-linux-gnu
       - name: create the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,8 +78,8 @@ jobs:
               in_section { print }
             ' CHANGELOG.md > release-notes.md
           fi
+          notes=(--generate-notes)
           if [ -s release-notes.md ] && grep -q '[^[:space:]]' release-notes.md; then
-            gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${TAG}" --notes-file release-notes.md
-          else
-            gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${TAG}" --generate-notes
+            notes=(--notes-file release-notes.md)
           fi
+          gh release create "${TAG}" dist/* --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${TAG}" "${notes[@]}"

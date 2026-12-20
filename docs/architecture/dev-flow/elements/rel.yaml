@@ -3,4 +3,4 @@ kind: component
 name: "Release gate"
 tags: [tier, final]
 lane: Release
-description: "just release VERSION: version equals Cargo.toml, CHANGELOG section, clean main, just q-check, annotated vX.Y.Z tag. The pushed tag becomes a GitHub release (release.yml) whose notes are that CHANGELOG section. An extension's own repo signs its releases by calling the reusable sign-release.yml of a store tag."
+description: "just release VERSION: version equals Cargo.toml, CHANGELOG section, clean main, just q-check, annotated vX.Y.Z tag. The pushed tag becomes a GitHub release (release.yml) whose notes are that CHANGELOG section, with the attested Linux command. An extension's own repo signs its releases by calling the reusable sign-release.yml of a store tag."
