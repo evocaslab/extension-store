@@ -27,6 +27,10 @@ describe("changelogSection", () => {
     expect(changelogSection(CHANGELOG, "1.1.0")).toBe("- Older.");
   });
 
+  it("reads a heading with the date in parentheses", () => {
+    expect(changelogSection("## 0.13.0 (2026-12-18)\n\n- New.\n", "0.13.0")).toBe("- New.");
+  });
+
   it("returns nothing for an unknown version, and does not take 1.2.0 for 1.2", () => {
     expect(changelogSection(CHANGELOG, "9.9.9")).toBeUndefined();
     expect(changelogSection(CHANGELOG, "1.2")).toBeUndefined();
@@ -64,6 +68,11 @@ describe("make-release.ts, as the workflow runs it", () => {
       expect(release["release_notes"]).toBe("- Fixes the thing.");
       expect(release["permissions"]).toEqual(["storage", "alarms"]);
       expect(() => run("--tag", "v9.9.9")).toThrow();
+      // The GitHub release shows the same notes as release.json.
+      run("--notes-out", join(dir, "notes.md"));
+      expect(readFileSync(join(dir, "notes.md"), "utf8")).toBe("- Fixes the thing.\n");
+      writeFileSync(join(dir, "CHANGELOG.md"), "## 9.9.9\n\n- Another.\n");
+      expect(() => run()).toThrow(/no section for 1\.2\.0/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

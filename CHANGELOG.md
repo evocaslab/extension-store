@@ -2,8 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Client kit: stripping trailing slashes from the release base URL no longer backtracks on long runs of `/`
+  (code scanning `js/polynomial-redos`).
+
 ### Changed
 
+- A GitHub release of this repository shows the version's section of this file as its notes.
+- `sign-release.yml` shows the extension's changelog section as the notes of its GitHub release, also on a rerun.
+- A release of this repository carries the Linux command with a build attestation; `sign-release.yml` downloads and
+  verifies it, and builds from source only when there is none.
 - Docs and `scripts/release/release.sh` name the tag's commit id (`git rev-parse <tag>^{commit}`) for a `uses:` pin;
   the annotated tag object id fails at startup.
 
