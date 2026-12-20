@@ -73,5 +73,4 @@ it with the hooks or recipes it describes.
 This repo keeps no `docs/backlog/B-*.md` files: its tasks live in HQ's backlog (`backlog_repo.source = hub`,
 exported at `1c9695e2a160fb1192f403f403d36e7a148a66e8`). Pick, claim, note, file and close them with the `hq` MCP (`backlog_next`,
 `backlog_file`, `backlog_done`) or `hq backlog`; the `no-backlog-files` hook refuses an item file. The old
-text of an item: `git show 1c9695e2a160fb1192f403f403d36e7a148a66e8:docs/backlog/<id>.md`. Practice:
-[tasks-in-hq](https://github.com/evocaslab/hq/blob/main/practices/tasks-in-hq.md).
+text of an item: `git show 1c9695e2a160fb1192f403f403d36e7a148a66e8:docs/backlog/<id>.md`.
