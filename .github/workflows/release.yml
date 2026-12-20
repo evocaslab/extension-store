@@ -1,6 +1,7 @@
 name: release
 
-# A vX.Y.Z tag becomes a GitHub release with notes from the commits. `just release` makes the tag after the gate.
+# A vX.Y.Z tag becomes a GitHub release with that version's CHANGELOG.md section as
+# notes (notes from the commits when there is none). `just release` makes the tag after the gate.
 on:
   push:
     tags: ["v*"]
@@ -31,4 +32,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${TAG}" --generate-notes
+        run: |
+          ver="${TAG#v}"
+          if [ -f CHANGELOG.md ]; then
+            awk -v ver="${ver}" '
+              BEGIN { in_section = 0 }
+              index($0, "## [" ver "]") == 1 || index($0, "## [v" ver "]") == 1 {
+                in_section = 1
+                next
+              }
+              in_section && (/^## / || /^\[[^]]+\]:[[:space:]]/) { exit }
+              in_section { print }
+            ' CHANGELOG.md > release-notes.md
+          fi
+          if [ -s release-notes.md ] && grep -q '[^[:space:]]' release-notes.md; then
+            gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${TAG}" --notes-file release-notes.md
+          else
+            gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${TAG}" --generate-notes
+          fi
