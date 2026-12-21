@@ -13,3 +13,15 @@ mission:
   en: Gives a self-hosted browser extension safe updates without a vendor's store.
 vision:
   en: No installed extension ever runs a package its publisher did not release for it.
+
+# PLACEHOLDER: the kit has no accepted colours yet. These four roles repeat the repo template's stub palette so the
+# file passes `brandforge check`; replace them when the maintainer accepts a palette.
+roles:
+  paper:      {light: "#F5F8F6", dark: "#0F1714", meaning: {en: Page background}}
+  ink:        {light: "#13201B", dark: "#E6EFEB", meaning: {en: Body text}}
+  primary:    {light: "#0A6B4A", dark: "#4FD1A5", meaning: {en: "The one accent: links, buttons"}}
+  on-primary: {light: "#FFFFFF", dark: "#08201A", meaning: {en: Text on the accent}}
+
+# PLACEHOLDER: no mark yet; `mark.svg` is a plain stand-in square, not a logo.
+assets:
+  - {id: mark, form: mark, path: mark.svg, label: {en: Mark (placeholder)}}
