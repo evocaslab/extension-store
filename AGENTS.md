@@ -6,7 +6,7 @@ easy to extend; prefer the smallest change that solves the task.
 ## Rules
 
 - **The repository is written to be public.** No private app, repository, organisation, person or host names, no home
-  paths, no real e-mail addresses in code, tests, docs or commit messages. Examples are invented (`sample-tool`,
+  paths, no real email addresses in code, tests, docs or commit messages. Examples are invented (`sample-tool`,
   `example.org`).
 - **No committed keys.** Tests make their keys when they run. No command prints a private key.
 - `docs/release-format.md` is the contract: change it in the same commit as the format, the error codes or the
