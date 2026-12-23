@@ -150,6 +150,8 @@ contents as the secret `UPDATE_KEY` of the GitHub environment `release` (require
 - [Architecture](ARCHITECTURE.md)
 - [User stories](docs/user-stories.md)
 - [Security and threat model](SECURITY.md)
+- [Changelog](CHANGELOG.md)
+- [Name and words (draft)](docs/brand.md)
 
 ## Needs
 

@@ -1,7 +1,7 @@
 # Brand (draft)
 
 A working name and draft words. Nothing here is accepted yet: the name, the mark and the colours may change before the
-repository has a first release. The source of the words is `brand/brand.yaml`.
+repository has a first release. The source of the words is [brand/brand.yaml](../brand/brand.yaml).
 
 - Name: extension-store (working name).
 - Tagline: Updates your extension can trust.
