@@ -168,6 +168,14 @@ contents as the secret `UPDATE_KEY` of the GitHub environment `release` (require
 | `crates.io,static.crates.io,github.com,registry.npmjs.org` (network) | develop, test, release | required | the first build fetches crates, the advisory database and the client kit's npm packages |
 <!-- needs:end -->
 
+## How this is built
+
+Most of this code and documentation is written by AI coding agents (Claude Code and others) under the maintainer's
+direction. Changes pass the repository's automated checks before they land: tests, lints, secret and dependency scans.
+Not every line is reviewed by a person. The working rules are in [AGENTS.md](AGENTS.md).
+
 ## License
 
-[MIT or Apache-2.0](LICENSE), at your option. This is the current default and may change before the first release.
+Code, schemas and examples: licensed under either of the Apache License 2.0 ([LICENSE-APACHE](LICENSE-APACHE)) or the
+MIT license ([LICENSE-MIT](LICENSE-MIT)), at your option. Documentation: CC BY 4.0. The name and logo are not
+licensed; see [TRADEMARKS.md](TRADEMARKS.md). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).

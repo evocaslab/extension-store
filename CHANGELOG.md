@@ -9,6 +9,8 @@
 
 ### Changed
 
+- Documentation is licensed under CC BY 4.0 (code, schemas and examples stay `MIT OR Apache-2.0`); the name and logo
+  are not licensed (`TRADEMARKS.md`). Contributions are signed off (`CONTRIBUTING.md`).
 - A GitHub release of this repository shows the version's section of this file as its notes.
 - `sign-release.yml` shows the extension's changelog section as the notes of its GitHub release, also on a rerun.
 - A release of this repository carries the Linux command with a build attestation; `sign-release.yml` downloads and
