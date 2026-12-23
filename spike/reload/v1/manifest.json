@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "Reload spike",
+  "version": "1.0.0",
+  "action": { "default_popup": "popup.html" },
+  "background": { "service_worker": "background.js" }
+}
