@@ -5,7 +5,7 @@ Signed release format and store for self-hosted browser extensions.
 An extension that is not published through a browser vendor's store still needs safe updates. `extension-store` gives
 it one signed description of each release and a check that a client, a server and a person run the same way.
 
-Status: early. The release format, the verification library, the command line, the TypeScript client kit and a reusable
+Status: experimental. The release format, the verification library, the command line, the TypeScript client kit and a reusable
 signing workflow exist. The store server and packaging into CRX or XPI do not exist yet.
 
 ## In plain words
@@ -145,6 +145,7 @@ contents as the secret `UPDATE_KEY` of the GitHub environment `release` (require
 
 ## Documentation
 
+- [Why this and not another](WHY.md)
 - [Release format](docs/release-format.md)
 - [Architecture](ARCHITECTURE.md)
 - [User stories](docs/user-stories.md)
