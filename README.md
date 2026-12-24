@@ -1,5 +1,10 @@
 # extension-store
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/generated/wordmark-dark.svg">
+  <img alt="extension-store logo" src="brand/generated/wordmark.svg" height="56">
+</picture>
+
 Signed release format and store for self-hosted browser extensions.
 
 An extension that is not published through a browser vendor's store still needs safe updates. `extension-store` gives
