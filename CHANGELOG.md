@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added: logo
+
+- A logo (a letter mark in its own colour), favicon and icon files, built from `brand/brand.yaml`.
+
 ### Fixed
 
 - Client kit: stripping trailing slashes from the release base URL no longer backtracks on long runs of `/`
