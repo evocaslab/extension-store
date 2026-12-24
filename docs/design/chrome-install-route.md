@@ -1,6 +1,6 @@
 # Installing in Chrome with no store and no admin rights
 
-Status: recommendation, decision pending. Researched and checked on 2026-12-16.
+Status: accepted by default (issue #6, option 1), open to change. Researched and checked on 2026-12-16.
 
 ## Constraints
 

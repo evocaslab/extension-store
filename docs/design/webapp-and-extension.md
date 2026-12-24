@@ -1,6 +1,6 @@
 # Web app, single-file app and companion extension
 
-Status: recommendation for issue #6, decision pending. Researched and tested on 2026-12-16.
+Status: issue #6 settled by its default (option 1), open to change. Researched and tested on 2026-12-16.
 
 This note extends [Installing in Chrome with no store and no admin rights](chrome-install-route.md). That note says
 "first ask whether a web app or PWA does the job". This one says what a web app can do, how it updates, where it can
