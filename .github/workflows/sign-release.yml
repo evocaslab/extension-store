@@ -13,9 +13,9 @@ name: sign-release
 #     sign:
 #       needs: build
 #       permissions: {contents: write}
-#       # the SHA is `git rev-parse v0.3.0^{commit}`: the id of the tag's commit, NOT the annotated tag object
-#       # (`git rev-parse v0.3.0`), which makes the run fail at startup with no jobs and no message
-#       uses: evocaslab/extension-store/.github/workflows/sign-release.yml@<tag commit SHA>  # v0.3.0
+#       # the SHA is `git rev-parse v0.2.1^{commit}`: the id of the tag's commit, NOT the annotated tag object
+#       # (`git rev-parse v0.2.1`), which makes the run fail at startup with no jobs and no message
+#       uses: evocaslab/extension-store/.github/workflows/sign-release.yml@<tag commit SHA>  # v0.2.1
 #       with:
 #         runs-on: '"ubuntu-latest"'
 #         extension-id: sample-tool

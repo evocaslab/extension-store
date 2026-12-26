@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-26
+## [0.2.1] - 2026-12-26
 
 ### Added: the `sign-release` action
 

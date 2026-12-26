@@ -71,10 +71,10 @@ runs in an extension page and in a service worker. It ships as TypeScript source
 Add it by tag, never by branch. With pnpm, the `path:` fragment selects the subfolder:
 
 ```bash
-pnpm add "github:evocaslab/extension-store#v0.3.0&path:/client"
+pnpm add "github:evocaslab/extension-store#v0.2.1&path:/client"
 ```
 
-That writes `"@evocaslab/extension-store-client": "github:evocaslab/extension-store#v0.3.0&path:/client"` to
+That writes `"@evocaslab/extension-store-client": "github:evocaslab/extension-store#v0.2.1&path:/client"` to
 `package.json`; the lock file records the commit. (Checked with pnpm 12 against a local git repository, ref plus
 `&path:/client`; the first install of a tag needs network access to GitHub. Node itself will not run TypeScript from
 `node_modules`, so the package is meant to be bundled, not imported by plain Node.)
@@ -145,7 +145,7 @@ jobs:
   sign:
     needs: build
     permissions: { contents: write }
-    uses: evocaslab/extension-store/.github/workflows/sign-release.yml@<tag commit SHA> # v0.3.0
+    uses: evocaslab/extension-store/.github/workflows/sign-release.yml@<tag commit SHA> # v0.2.1
     with:
       runs-on: '"ubuntu-latest"'
       extension-id: sample-tool
@@ -170,7 +170,7 @@ or when you want the job to be yours. The `sign` job above becomes:
     environment: release
     permissions: { contents: write }
     steps:
-      - uses: evocaslab/extension-store/.github/actions/sign-release@<tag commit SHA> # v0.3.0
+      - uses: evocaslab/extension-store/.github/actions/sign-release@<tag commit SHA> # v0.2.1
         with:
           update-key: ${{ secrets.UPDATE_KEY }}
           extension-id: sample-tool
@@ -203,8 +203,8 @@ not the one your build measured or no `.js` file in it holds the public key; and
 An extra file may not take a signed file's name. A tag that is published is refused, unless there are extra files: then
 only those are added or replaced.
 
-Pin the workflow to a tag's **commit**, not the id of the annotated tag object: `git rev-parse v0.3.0^{commit}` (not
-`git rev-parse v0.3.0`). GitHub cannot resolve a tag object id in `uses:`; the run then fails at startup with no message
+Pin the workflow to a tag's **commit**, not the id of the annotated tag object: `git rev-parse v0.2.1^{commit}` (not
+`git rev-parse v0.2.1`). GitHub cannot resolve a tag object id in `uses:`; the run then fails at startup with no message
 and no jobs. `scripts/release/release.sh` prints the right id after tagging. The job runs the code of that commit. A
 self-hosted runner needs git, Node 22.18 or newer and a current runner version (the workflow: `job.workflow_sha`).
 
