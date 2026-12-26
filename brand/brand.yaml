@@ -1,5 +1,6 @@
-# Brand words of extension-store. DRAFT: a working name, no mark and no colours yet. Prose: ../docs/brand.md.
+# Brand words of extension-store. DRAFT: a working name. Prose: ../docs/brand.md.
 schema: 1
+profile: cli
 
 languages:
   - {code: en, label: Eng, name: English}
@@ -13,3 +14,14 @@ mission:
   en: Gives a self-hosted browser extension safe updates without a vendor's store.
 vision:
   en: No installed extension ever runs a package its publisher did not release for it.
+
+# A generated letter mark: brandforge draws it from `mark:` (a light kit, no masters). Its own colour.
+mark: {colour: "#A21CAF", letters: ES, shape: hexagon}
+
+legal:
+  owner: EvoCASLab
+  artwork_license: LicenseRef-Brand
+  license_file: legal/LicenseRef-Brand.txt
+  trademark:
+    en: >-
+      "extension-store" (as used for this project) and its logo are marks of EvoCASLab.

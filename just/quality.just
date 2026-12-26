@@ -21,9 +21,10 @@ q-check:
 # Client kit (client/): locked install, typecheck, tests; the tests cross-check the built Rust command
 [group('quality')]
 q-client:
-    pnpm --dir client install --frozen-lockfile
-    pnpm --dir client typecheck
-    pnpm --dir client test
+    # Run inside client/: corepack picks the pnpm version from the working folder's package.json, not from --dir.
+    cd client && pnpm install --frozen-lockfile
+    cd client && pnpm typecheck
+    cd client && pnpm test
 
 # Rust tests only (cargo nextest, then the doc tests nextest skips)
 [group('quality')]
@@ -35,6 +36,11 @@ q-test *args:
 [group('quality')]
 q-deny:
     cargo deny check
+
+# Ommascan static scan, public preset; needs `ommascan` on PATH and OMMASCAN_RULES set to its rules directory
+[group('quality')]
+q-ommascan:
+    prek run ommascan --hook-stage manual --all-files
 
 # Scan the whole git history for leaked secrets (gitleaks; monthly and when adopting)
 [group('quality')]

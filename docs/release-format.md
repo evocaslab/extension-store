@@ -52,6 +52,9 @@ An artifact:
 | `sha256` | string | 64 lowercase hex digits over the file's bytes |
 | `size` | number | the file's length in bytes |
 
+Chrome cannot install an off-store `crx` on unmanaged Windows or macOS; users there install the `zip` unpacked
+([install route](design/chrome-install-route.md)).
+
 A reader ignores a field it does not know, so a field can be added without a new version. A change that a reader must
 understand to stay safe raises `schema_version`, and a reader refuses a version it does not know.
 
@@ -71,7 +74,7 @@ Example:
     {
       "name": "sample-tool-1.2.0.zip",
       "kind": "zip",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "<SHA-256 of the file, 64 lowercase hex digits>",
       "size": 0
     }
   ],

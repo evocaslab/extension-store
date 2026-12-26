@@ -1,8 +1,9 @@
-// Write `release.json` for a built zip (the step before `extension-store sign`). Run by .github/workflows/sign-release.yml
-// and usable by hand; Node 22.18 or newer runs it as it is.
+// Write `release.json` for a built zip (the step before `extension-store sign`), by hand; Node 22.18 or newer runs it as
+// it is. The release workflow uses release.ts instead.
 //
 //   node client/scripts/make-release.ts --zip <file.zip> --extension-id <id> --channel stable|beta --build <commit>
 //        --browsers '<json list>' [--changelog CHANGELOG.md] [--tag vX.Y.Z] [--out <folder>]
+//        [--notes-out <file>]     also write the release notes there, for the GitHub release
 //
 // The version is read from the manifest inside the zip. `release.json` is written to --out (default: beside the zip).
 // With --changelog the release notes are that version's section (it must exist); without it they are empty.
@@ -30,6 +31,7 @@ const { values } = parseArgs({
     changelog: { type: "string", default: "" },
     tag: { type: "string", default: "" },
     out: { type: "string" },
+    "notes-out": { type: "string" },
   },
 });
 
@@ -69,4 +71,7 @@ const text = await buildRelease({
   releaseNotes,
 });
 writeFileSync(join(values.out ?? dirname(zip), "release.json"), text);
+if (values["notes-out"]) {
+  writeFileSync(values["notes-out"], `${releaseNotes}\n`);
+}
 console.log(version);

@@ -3,4 +3,4 @@ kind: component
 name: "T0 commit"
 tags: [tier]
 lane: Commit
-description: "prek pre-commit hooks (whitespace, YAML, TOML, shellcheck, markdownlint, justfile format, gitleaks, needs, tierline's dev-flow rules, cargo fmt and clippy). Blocks the commit. The `dev-flow` hook runs `tierline check` on the flow's wiring."
+description: "prek pre-commit hooks (whitespace, YAML, TOML, shellcheck, markdownlint, justfile format, gitleaks, needs, tierline's dev-flow rules, cargo fmt and clippy). Blocks the commit. The `dev-flow` hook runs `tierline check` on the flow's wiring. The no-backlog-files hook refuses a new task file in this repo, as tasks live in the HQ backlog."

@@ -1,0 +1,24 @@
+version = 1
+
+# The last matching table wins, so the narrow ones come after the catch-all.
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 EvoCASLab"
+SPDX-License-Identifier = "MIT OR Apache-2.0"
+
+[[annotations]]
+path = ["**.md", "docs/**"]
+SPDX-FileCopyrightText = "2026 EvoCASLab"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Name and brand files: see TRADEMARKS.md.
+[[annotations]]
+path = ["brand/**"]
+SPDX-FileCopyrightText = "2026 EvoCASLab"
+SPDX-License-Identifier = "LicenseRef-Brand"
+
+# The logo and what is made from it: not under the open licences (see TRADEMARKS.md).
+[[annotations]]
+path = ["docs/site/favicon.*"]
+SPDX-FileCopyrightText = "2026 EvoCASLab"
+SPDX-License-Identifier = "LicenseRef-Brand"

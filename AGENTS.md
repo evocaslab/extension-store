@@ -6,7 +6,7 @@ easy to extend; prefer the smallest change that solves the task.
 ## Rules
 
 - **The repository is written to be public.** No private app, repository, organisation, person or host names, no home
-  paths, no real e-mail addresses in code, tests, docs or commit messages. Examples are invented (`sample-tool`,
+  paths, no real email addresses in code, tests, docs or commit messages. Examples are invented (`sample-tool`,
   `example.org`).
 - **No committed keys.** Tests make their keys when they run. No command prints a private key.
 - `docs/release-format.md` is the contract: change it in the same commit as the format, the error codes or the
@@ -20,7 +20,8 @@ easy to extend; prefer the smallest change that solves the task.
   production code.
 - `Cargo.lock` is committed and every command uses `--locked`; `rust-toolchain.toml` pins the compiler and
   `rust-version` equals its minor. Add a dependency only with a reason in `[workspace.dependencies]`.
-- GitHub Actions run on GitHub-hosted runners only, pinned by commit SHA.
+- This repository's own GitHub Actions jobs run on GitHub-hosted runners only; actions are pinned by commit SHA. The
+  reusable `sign-release.yml` runs on the runner its caller names.
 - Change repo files with the Edit and Write tools, never `cat >`, `sed -i` or a heredoc through Bash.
 - Tasks live in the maintainer's backlog hub; this repo holds no backlog item files.
 
@@ -62,8 +63,16 @@ it with the hooks or recipes it describes.
   tsc; `just q-client` runs it and is part of `just q-check`. It mirrors `crates/core` (rules, step order, error codes):
   a format change changes both in one commit, and `client/test/cli.test.ts` must stay green. Extensions depend on it by
   tag, so its public API in `client/src/index.ts` is versioned with the repository.
-- `.github/workflows/sign-release.yml`: the reusable release workflow other repositories call; its inputs are a public
-  interface. Never print the key; keep it in the temp folder step only.
+- `.github/workflows/sign-release.yml`: the reusable sign-only workflow other repositories call; its inputs are a public
+  interface. Never print the key or write it to disk; give it to the signing step only. That job installs nothing,
+  restores no cache and runs no script of the caller.
 - `justfile` imports one module per area from `just/<module>.just`; recipes are `<prefix>-<action>` with a one-line
   comment above: `q-` (group `quality`). The one exception is `release` (group `release`): release tooling calls it by
   that name.
+
+## Tasks live in HQ
+
+This repo keeps no `docs/backlog/B-*.md` files: its tasks live in HQ's backlog (`backlog_repo.source = hub`,
+exported at `1c9695e2a160fb1192f403f403d36e7a148a66e8`). Pick, claim, note, file and close them with the `hq` MCP (`backlog_next`,
+`backlog_file`, `backlog_done`) or `hq backlog`; the `no-backlog-files` hook refuses an item file. The old
+text of an item: `git show 1c9695e2a160fb1192f403f403d36e7a148a66e8:docs/backlog/<id>.md`.

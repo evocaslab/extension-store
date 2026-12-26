@@ -2,6 +2,44 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+### Changed (breaking): `sign-release.yml` only signs
+
+- The workflow no longer builds or zips. The caller builds in its own job and passes the zip as an artifact; the new job
+  signs it and publishes the GitHub release of the tag (draft, upload, read back, publish). It installs nothing.
+- Migration: move the build into your own job that uploads the zip and outputs its SHA-256, and call the workflow as in
+  README "Releasing an extension". New inputs: `runs-on`, `artifact`, `zip`, `sha256`, `public-key-file`,
+  `package-file`, `min-chromium`, `extra-dir`. Removed: `store-ref`, `public-key` (now a file), `dist-dir`,
+  `build-command`, `working-directory`, `channel` (only `stable`), `browsers` (only Chromium, `min-chromium`),
+  `require-tag` and `publish` (both always). `environment`, `extension-id`, `changelog` (now required) and the secret
+  `update-key` stay. The tag must be on `origin/main`.
+
+### Added: signing in the client kit
+
+- `@evocaslab/extension-store-client/sign` (Node only): `signRelease`, `publishRelease`, `checkReleaseTag`, `readPem`,
+  `readKeyFile`, `expectNewer`; the command `client/scripts/release.ts sign|publish`.
+
+### Added: logo
+
+- A logo (a letter mark in its own colour), favicon and icon files, built from `brand/brand.yaml`.
+
+### Fixed
+
+- Client kit: stripping trailing slashes from the release base URL no longer backtracks on long runs of `/`
+  (code scanning `js/polynomial-redos`).
+
+### Changed
+
+- Documentation is licensed under CC BY 4.0 (code, schemas and examples stay `MIT OR Apache-2.0`); the name and logo
+  are not licensed (`TRADEMARKS.md`). Contributions are signed off (`CONTRIBUTING.md`).
+- A GitHub release of this repository shows the version's section of this file as its notes.
+- `sign-release.yml` shows the extension's changelog section as the notes of its GitHub release, also on a rerun.
+- A release of this repository carries the Linux command with a build attestation; `sign-release.yml` downloads and
+  verifies it, and builds from source only when there is none.
+- Docs and `scripts/release/release.sh` name the tag's commit id (`git rev-parse <tag>^{commit}`) for a `uses:` pin;
+  the annotated tag object id fails at startup.
+
 ## [0.1.0] - not released yet
 
 ### Added
