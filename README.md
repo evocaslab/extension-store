@@ -90,6 +90,7 @@ const options = {
   extensionId: "sample-tool",
   channel: "stable" as const,
   installedVersion: browser.runtime.getManifest().version,
+  browser: { name: "chromium" as const, version: "137.0.0.0" }, // the running one; leave it out when it is not known
   fetch: globalThis.fetch.bind(globalThis),
   now: Date.now,
 };
@@ -102,8 +103,8 @@ try {
     // prepared.files: the verified package, ready for the extension to write over its own folder.
   }
 } catch (e) {
-  if (e instanceof StoreError) console.error(e.code); // the codes of docs/release-format.md, plus bad_package,
-  else throw e; //                                       too_large and fetch_failed
+  if (e instanceof StoreError) console.error(e.code); // the codes of docs/release-format.md
+  else throw e;
 }
 ```
 

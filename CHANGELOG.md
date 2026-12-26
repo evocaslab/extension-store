@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added (breaking for code that lists every error code)
+
+- Client kit: `checkForUpdate` takes the running `browser` (name and version) and refuses a newer release whose
+  `min_version` is higher with the new code `browser_too_old`. Without `browser` nothing changes.
+
 ### Fixed
 
 - Client kit: `changes.permissions` also names the sites that content scripts of the new version run on and that the

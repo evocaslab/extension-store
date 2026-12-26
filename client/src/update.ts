@@ -5,8 +5,9 @@
 import { StoreError } from "./errors.ts";
 import { preparePackage } from "./package.ts";
 import type { Installed, Prepared } from "./package.ts";
-import type { Channel, Release } from "./release.ts";
+import type { BrowserName, Channel, Release } from "./release.ts";
 import { verifyArtifact, verifyRelease } from "./verify.ts";
+import { compareVersions } from "./version.ts";
 
 /** The part of `fetch` this code uses; a global `fetch` fits. */
 export type FetchFn = (url: string, init?: { cache?: "no-store" }) => Promise<Response>;
@@ -20,6 +21,11 @@ export interface UpdateOptions {
   channel: Channel;
   /** The installed version, from the manifest. */
   installedVersion: string;
+  /**
+   * The browser the extension runs in, its version as dotted numbers. A newer release that needs a newer one is refused
+   * as `browser_too_old`. Leave it out when it is not known, or when the release is not for this browser.
+   */
+  browser?: { name: BrowserName; version: string };
   fetch: FetchFn;
   /** The clock, in milliseconds (`Date.now`); only used for `checkedAt`. */
   now: () => number;
@@ -103,6 +109,11 @@ export async function checkForUpdate(options: UpdateOptions): Promise<UpdateChec
       channel: options.channel,
       installed: options.installedVersion,
     });
+    const { browser } = options;
+    const needed = release.browsers.find(({ name }) => name === browser?.name)?.min_version;
+    if (browser && needed !== undefined && compareVersions(browser.version, needed) < 0) {
+      throw new StoreError("browser_too_old", `${browser.name} ${browser.version}, needs ${needed}`);
+    }
     return { release, checkedAt: options.now() };
   } catch (e) {
     if (e instanceof StoreError && e.code === "not_newer") {
