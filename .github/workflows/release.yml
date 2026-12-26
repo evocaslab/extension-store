@@ -9,7 +9,7 @@ on:
 permissions: {}
 
 jobs:
-  # The command that sign-release.yml downloads, built without a cache and with a read-only token.
+  # The command the release attaches, built without a cache and with a read-only token.
   build:
     name: build
     runs-on: ubuntu-latest
