@@ -28,19 +28,51 @@ using the public key built into it and only prepares the update when every check
 
 ## Quick start
 
-Needs the Rust toolchain that `rust-toolchain.toml` names ([rustup](https://rustup.rs) installs it).
+On Linux x86-64, download the binary of the [latest release](https://github.com/evocaslab/extension-store/releases):
 
 ```bash
+curl -fLo extension-store https://github.com/evocaslab/extension-store/releases/download/v0.2.1/extension-store-x86_64-unknown-linux-gnu
+install -Dm755 extension-store ~/.local/bin/extension-store
+extension-store --version
+```
+
+On another system, build it. This needs the Rust toolchain that `rust-toolchain.toml` names
+([rustup](https://rustup.rs) installs it):
+
+```bash
+git clone https://github.com/evocaslab/extension-store
+cd extension-store
 cargo install --locked --path crates/cli
 ```
 
-Make a key pair once per extension, outside any git repository, and keep a backup of the private key:
+The next commands run in the folder that holds your packaged extension. Make a key pair once per extension, outside any
+git repository, and keep a backup of the private key:
 
 ```bash
 extension-store keygen --dir ../sample-tool-keys
 ```
 
-Write `release.json` beside the package ([fields](docs/release-format.md#releasejson)), then sign and verify it:
+Write `release.json` beside the package ([every field](docs/release-format.md#releasejson)). `sha256sum` and `wc -c`
+give the last two values of the artifact:
+
+```json
+{
+  "schema_version": 1,
+  "extension_id": "sample-tool",
+  "version": "1.2.0",
+  "build": "0123abc",
+  "channel": "stable",
+  "browsers": [{ "name": "chromium", "min_version": "120" }],
+  "permissions": ["storage"],
+  "host_permissions": [],
+  "artifacts": [
+    { "name": "sample-tool-1.2.0.zip", "kind": "zip", "sha256": "<64 hex digits>", "size": 48213 }
+  ],
+  "release_notes": "What changed, as plain text."
+}
+```
+
+Sign it, then verify it as a client does:
 
 ```bash
 extension-store sign --key ../sample-tool-keys/update-key.pem release.json
