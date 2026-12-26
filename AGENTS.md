@@ -20,7 +20,8 @@ easy to extend; prefer the smallest change that solves the task.
   production code.
 - `Cargo.lock` is committed and every command uses `--locked`; `rust-toolchain.toml` pins the compiler and
   `rust-version` equals its minor. Add a dependency only with a reason in `[workspace.dependencies]`.
-- GitHub Actions run on GitHub-hosted runners only, pinned by commit SHA.
+- This repository's own GitHub Actions jobs run on GitHub-hosted runners only; actions are pinned by commit SHA. The
+  reusable `sign-release.yml` runs on the runner its caller names.
 - Change repo files with the Edit and Write tools, never `cat >`, `sed -i` or a heredoc through Bash.
 - Tasks live in the maintainer's backlog hub; this repo holds no backlog item files.
 
@@ -62,8 +63,9 @@ it with the hooks or recipes it describes.
   tsc; `just q-client` runs it and is part of `just q-check`. It mirrors `crates/core` (rules, step order, error codes):
   a format change changes both in one commit, and `client/test/cli.test.ts` must stay green. Extensions depend on it by
   tag, so its public API in `client/src/index.ts` is versioned with the repository.
-- `.github/workflows/sign-release.yml`: the reusable release workflow other repositories call; its inputs are a public
-  interface. Never print the key; keep it in the temp folder step only.
+- `.github/workflows/sign-release.yml`: the reusable sign-only workflow other repositories call; its inputs are a public
+  interface. Never print the key or write it to disk; give it to the signing step only. That job installs nothing,
+  restores no cache and runs no script of the caller.
 - `justfile` imports one module per area from `just/<module>.just`; recipes are `<prefix>-<action>` with a one-line
   comment above: `q-` (group `quality`). The one exception is `release` (group `release`): release tooling calls it by
   that name.

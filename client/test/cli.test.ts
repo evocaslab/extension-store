@@ -7,8 +7,9 @@ import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { verifyArtifact, verifyRelease, parseRelease } from "../src/index.ts";
-import { signedRelease, makeKeys } from "./helpers.ts";
+import { verifyArtifact, verifyRelease, parseRelease, sha256Hex } from "../src/index.ts";
+import { signRelease } from "../src/sign.ts";
+import { signedRelease, makeKeys, zip } from "./helpers.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
 const hasCargo = spawnSync("cargo", ["--version"]).status === 0;
@@ -53,6 +54,29 @@ describe.skipIf(!hasCargo)("the Rust reference implementation", () => {
       installed: "1.1.0",
     });
     await verifyArtifact(release, "sample-tool-1.2.0.zip", bytes);
+  });
+
+  it("makes keys that ./sign signs with, and accepts what it signed", async () => {
+    expect(cli("keygen", "--dir", "sign-keys").code).toBe(0);
+    const publicKey = readFileSync(join(dir, "sign-keys/update-key.pub"), "utf8");
+    const bytes = zip({ "manifest.json": '{"version":"1.2.0"}', "app.js": publicKey.trim() });
+    await signRelease({
+      extensionId: "sample-tool",
+      tag: "v1.2.0",
+      zip: bytes,
+      sha256: await sha256Hex(bytes),
+      build: "0123abc",
+      changelog: "## 1.2.0\n\n- New.\n",
+      minChromium: "120",
+      pem: readFileSync(join(dir, "sign-keys/update-key.pem"), "utf8"),
+      publicKey,
+      dir: join(dir, "signed"),
+    });
+    const verify = cli(
+      ...["verify", "--public-key", "sign-keys/update-key.pub", "--extension-id", "sample-tool"],
+      ...["--artifacts", "signed", "signed/release.json"],
+    );
+    expect(verify.code, JSON.stringify(verify.out)).toBe(0);
   });
 
   it("refuses the same things the client refuses, with the same codes", async () => {

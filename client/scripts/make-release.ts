@@ -1,5 +1,5 @@
-// Write `release.json` for a built zip (the step before `extension-store sign`). Run by .github/workflows/sign-release.yml
-// and usable by hand; Node 22.18 or newer runs it as it is.
+// Write `release.json` for a built zip (the step before `extension-store sign`), by hand; Node 22.18 or newer runs it as
+// it is. The release workflow uses release.ts instead.
 //
 //   node client/scripts/make-release.ts --zip <file.zip> --extension-id <id> --channel stable|beta --build <commit>
 //        --browsers '<json list>' [--changelog CHANGELOG.md] [--tag vX.Y.Z] [--out <folder>]

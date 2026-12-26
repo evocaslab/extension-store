@@ -1,6 +1,6 @@
 // The publisher's side: describe a built package as a `release.json`. It writes no file and holds no key; signing is
-// `extension-store sign` (crates/cli), which checks the document again before it signs. Pure code, so the release
-// workflow (.github/workflows/sign-release.yml) and a local script run the same logic.
+// `extension-store sign` (crates/cli), which checks the document again before it signs, or `./sign` (sign.ts). Pure
+// code, so the release workflow and a local script run the same logic.
 import { StoreError } from "./errors.ts";
 import { parseRelease, SCHEMA_VERSION } from "./release.ts";
 import type { ArtifactKind, BrowserTarget, Channel } from "./release.ts";

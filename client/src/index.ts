@@ -1,5 +1,5 @@
 // The client kit of extension-store: verify a signed release and prepare its package. The publisher's side is in
-// `./publish`. Format: docs/release-format.md.
+// `./publish` and, for Node only, in `./sign` (never import it here). Format: docs/release-format.md.
 export { StoreError } from "./errors.ts";
 export type { ErrorCode } from "./errors.ts";
 export { compareVersions, parseVersion } from "./version.ts";
