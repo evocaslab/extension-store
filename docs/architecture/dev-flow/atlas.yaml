@@ -3,7 +3,8 @@
 # no tier or step changed). Checked again against the hooks on 2026-12-16 (a manual ommascan hook was added; it is
 # not part of a tier). Checked against the workflows on 2026-12-20 (uv and Rust caches in CI; release notes come
 # from CHANGELOG.md; no tier changed), and after release.yml started to attach the attested command (no tier changed),
-# and after sign-release.yml got a comment about the commit id to pin (comment only).
+# and after sign-release.yml got a comment about the commit id to pin (comment only). Checked on 2026-12-26
+# (sign-release.yml is sign-only and publishes from an extension's repo; this repository's tiers did not change).
 format: atlas/0
 workspace: dev-flow
 title: "extension-store dev flow: tiers and release gate"
