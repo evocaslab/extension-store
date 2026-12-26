@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [0.2.0] - not released yet
+## [0.2.0] - 2026-12-26
 
 ### Changed (breaking): `sign-release.yml` only signs
 
