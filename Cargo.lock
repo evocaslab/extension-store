@@ -241,7 +241,7 @@ dependencies = [
 
 [[package]]
 name = "evocaslab-extension-store-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "evocaslab-extension-store-core",
@@ -254,7 +254,7 @@ dependencies = [
 
 [[package]]
 name = "evocaslab-extension-store-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64",
  "ed25519-dalek",

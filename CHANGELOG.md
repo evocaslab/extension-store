@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [0.2.0] - not released yet
+
+### Changed (breaking): `sign-release.yml` only signs
+
+- The workflow no longer builds or zips. The caller builds in its own job and passes the zip as an artifact; the new job
+  signs it and publishes the GitHub release of the tag (draft, upload, read back, publish). It installs nothing.
+- Migration: move the build into your own job that uploads the zip and outputs its SHA-256, and call the workflow as in
+  README "Releasing an extension". New inputs: `runs-on`, `artifact`, `zip`, `sha256`, `public-key-file`,
+  `package-file`, `min-chromium`, `extra-dir`. Removed: `store-ref`, `public-key` (now a file), `dist-dir`,
+  `build-command`, `working-directory`, `channel` (only `stable`), `browsers` (only Chromium, `min-chromium`),
+  `require-tag` and `publish` (both always). `environment`, `extension-id`, `changelog` (now required) and the secret
+  `update-key` stay. The tag must be on `origin/main`.
+
+### Added: signing in the client kit
+
+- `@evocaslab/extension-store-client/sign` (Node only): `signRelease`, `publishRelease`, `checkReleaseTag`, `readPem`,
+  `readKeyFile`, `expectNewer`; the command `client/scripts/release.ts sign|publish`.
+
 ### Added: logo
 
 - A logo (a letter mark in its own colour), favicon and icon files, built from `brand/brand.yaml`.
