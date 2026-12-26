@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed (breaking): signing compares the oldest Chromium
+
+- Signing refuses a build whose manifest has a `minimum_chrome_version` higher than `min-chromium`. Migration: when your
+  manifest asks for more than the default `120`, set `min-chromium` to the same version.
+
 ### Added (breaking for code that lists every error code)
 
 - Client kit: `checkForUpdate` takes the running `browser` (name and version) and refuses a newer release whose

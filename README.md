@@ -195,7 +195,7 @@ It takes the workflow's inputs, without `runs-on` and `environment` (those are y
 | `public-key-file` | the public key the extension ships, a path in your repository | required |
 | `changelog` | needs a `## [<version>]` section, a path in your repository | required |
 | `package-file` | the tag must be `v` plus its `version` | `package.json` |
-| `min-chromium` | the oldest Chromium the release is for | `120` |
+| `min-chromium` | the oldest Chromium the release is for, not lower than the manifest's `minimum_chrome_version` | `120` |
 | `extra-dir` | a folder in the artifact whose files are attached unsigned | none |
 
 The job refuses when the tag is not on `origin/main` or is not the checked out commit; when the tag, the package file
