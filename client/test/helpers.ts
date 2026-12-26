@@ -78,3 +78,63 @@ export async function signedRelease(
   });
   return { json, signature: keys.sign(json), bytes };
 }
+
+export interface Stored {
+  tag_name: string;
+  draft: boolean;
+  body?: string;
+  assets: Map<string, Uint8Array>;
+}
+
+/** GitHub's releases of the repository at `api`, in memory. `change` alters a file on its way in. */
+export function github(
+  releases: Map<number, Stored>,
+  api: string,
+  change = (_name: string, bytes: Uint8Array): Uint8Array => bytes,
+): typeof fetch {
+  const assetOf = (id: number, name: string): object => ({ url: `${api}/asset/${String(id)}/${name}`, name });
+  const shown = (id: number, { tag_name, draft, assets }: Stored): object => ({
+    url: `${api}/releases/${String(id)}`,
+    upload_url: `${api}/up/${String(id)}{?name,label}`,
+    html_url: "https://example.org/o/r/releases/tag/untagged-1",
+    tag_name,
+    draft,
+    assets: [...assets.keys()].map((name) => assetOf(id, name)),
+  });
+  return async (input, init) => {
+    const { pathname, searchParams } = new URL(input as string);
+    const path = pathname.replace(`${new URL(api).pathname}/`, "");
+    const method = init?.method ?? "GET";
+    if (new Headers(init?.headers).get("authorization") !== "Bearer t") return new Response("", { status: 401 });
+    if (path === "releases/latest") {
+      const latest = [...releases].findLast(([, each]) => !each.draft);
+      return latest ? Response.json(shown(...latest)) : new Response("", { status: 404 });
+    }
+    if (path === "releases" && method === "GET") return Response.json([...releases].map((each) => shown(...each)));
+    if (path === "releases") {
+      const made: Stored = { ...(JSON.parse(init?.body as string) as Omit<Stored, "assets">), assets: new Map() };
+      const next = releases.size + 10;
+      releases.set(next, made);
+      return Response.json(shown(next, made));
+    }
+    const [kind = "", first = "", name = ""] = path.split("/");
+    const id = Number(first);
+    const release = releases.get(id);
+    if (!release) return new Response("", { status: 404 });
+    if (kind === "up") {
+      const asset = searchParams.get("name") ?? "";
+      // GitHub refuses a second file of the same name.
+      if (release.assets.has(asset)) return new Response("", { status: 422 });
+      release.assets.set(asset, change(asset, new Uint8Array(await new Response(init?.body ?? null).arrayBuffer())));
+      return Response.json(assetOf(id, asset));
+    }
+    if (kind === "asset" && method === "GET") return new Response(new Uint8Array(release.assets.get(name) ?? []));
+    if (method === "DELETE") {
+      if (kind === "asset") release.assets.delete(name);
+      else releases.delete(id);
+      return new Response(null, { status: 204 });
+    }
+    Object.assign(release, JSON.parse(init?.body as string));
+    return Response.json({});
+  };
+}

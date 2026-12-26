@@ -1,4 +1,4 @@
-// The sign job's two steps (.github/workflows/sign-release.yml), usable by hand too. Node 22.18 or newer runs it as it
+// The sign action's two steps (.github/actions/sign-release/action.yml), usable by hand too. Node 22.18 or newer runs it as it
 // is, without an install.
 //
 //   node client/scripts/release.ts sign --tag vX.Y.Z --extension-id ID --zip F --sha256 H --public-key-file F

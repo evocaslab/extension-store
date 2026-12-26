@@ -2,8 +2,9 @@ name: sign-release
 
 # Reusable SIGN-ONLY workflow for an extension's own repository. The caller builds the extension in its own job, which
 # has no secret, and uploads the zip as a workflow artifact. This job signs that zip and publishes the GitHub release of
-# the tag (client/scripts/release.ts). It installs nothing, restores no cache and runs no script of the caller: the
-# caller's checkout is only read (tag, origin/main, package file, public key, changelog).
+# the tag by the steps of the action .github/actions/sign-release, which installs nothing, restores no cache and runs no
+# script of the caller. A key that is a secret of a GitHub environment cannot be passed to a reusable workflow: such a
+# repository uses the action in a job of its own.
 #
 # Call it from the extension's release workflow on a tag push, pinned to the commit of a tag of this repository:
 #
@@ -12,9 +13,9 @@ name: sign-release
 #     sign:
 #       needs: build
 #       permissions: {contents: write}
-#       # the SHA is `git rev-parse v0.2.0^{commit}`: the id of the tag's commit, NOT the annotated tag object
-#       # (`git rev-parse v0.2.0`), which makes the run fail at startup with no jobs and no message
-#       uses: evocaslab/extension-store/.github/workflows/sign-release.yml@<tag commit SHA>  # v0.2.0
+#       # the SHA is `git rev-parse v0.3.0^{commit}`: the id of the tag's commit, NOT the annotated tag object
+#       # (`git rev-parse v0.3.0`), which makes the run fail at startup with no jobs and no message
+#       uses: evocaslab/extension-store/.github/workflows/sign-release.yml@<tag commit SHA>  # v0.3.0
 #       with:
 #         runs-on: '"ubuntu-latest"'
 #         extension-id: sample-tool
@@ -91,8 +92,6 @@ jobs:
     environment: ${{ inputs.environment }}
     permissions:
       contents: write # the GitHub release
-    env:
-      TAG: ${{ github.ref_name }}
     steps:
       # Empty on a runner that does not know these, and a checkout without them takes the caller's repository: its code
       # would then run beside the key.
@@ -103,49 +102,20 @@ jobs:
         run: test -n "$STORE_REPOSITORY" && test -n "$STORE_SHA"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: caller
-          # The tag is checked against main.
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: .extension-store
           persist-credentials: false
-      # A self-hosted runner uses its own Node: a tool folder that other jobs can write to does not go beside the key.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: runner.environment == 'github-hosted'
+      # The steps themselves, from the checkout above: the same code a job gets that uses the action directly.
+      - uses: ./.extension-store/.github/actions/sign-release
         with:
-          node-version: lts/*
-          package-manager-cache: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ${{ inputs.artifact }}
-          path: ${{ runner.temp }}/build
-      - name: Sign
-        env:
-          UPDATE_KEY: ${{ secrets.update-key }}
-          EXTENSION_ID: ${{ inputs.extension-id }}
-          ZIP: ${{ inputs.zip }}
-          SHA256: ${{ inputs.sha256 }}
-          PUBLIC_KEY_FILE: ${{ inputs.public-key-file }}
-          CHANGELOG: ${{ inputs.changelog }}
-          PACKAGE_FILE: ${{ inputs.package-file }}
-          MIN_CHROMIUM: ${{ inputs.min-chromium }}
-        run: >-
-          node .extension-store/client/scripts/release.ts sign --repo caller --tag "$TAG" --extension-id "$EXTENSION_ID"
-          --zip "$RUNNER_TEMP/build/$ZIP" --sha256 "$SHA256" --public-key-file "$PUBLIC_KEY_FILE" --changelog "$CHANGELOG"
-          --package-file "$PACKAGE_FILE" --min-chromium "$MIN_CHROMIUM" --out "$RUNNER_TEMP/release"
-      - name: Publish what an installed copy accepts
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          EXTENSION_ID: ${{ inputs.extension-id }}
-          PUBLIC_KEY_FILE: ${{ inputs.public-key-file }}
-          PACKAGE_FILE: ${{ inputs.package-file }}
-          EXTRA_DIR: ${{ inputs.extra-dir }}
-        run: |
-          extra=()
-          if [ -n "$EXTRA_DIR" ]; then extra=(--extra-dir "$RUNNER_TEMP/build/$EXTRA_DIR"); fi
-          node .extension-store/client/scripts/release.ts publish --repo caller --tag "$TAG" --extension-id "$EXTENSION_ID" \
-            --dir "$RUNNER_TEMP/release" --public-key-file "$PUBLIC_KEY_FILE" --package-file "$PACKAGE_FILE" "${extra[@]}"
+          update-key: ${{ secrets.update-key }}
+          extension-id: ${{ inputs.extension-id }}
+          artifact: ${{ inputs.artifact }}
+          zip: ${{ inputs.zip }}
+          sha256: ${{ inputs.sha256 }}
+          public-key-file: ${{ inputs.public-key-file }}
+          changelog: ${{ inputs.changelog }}
+          package-file: ${{ inputs.package-file }}
+          min-chromium: ${{ inputs.min-chromium }}
+          extra-dir: ${{ inputs.extra-dir }}

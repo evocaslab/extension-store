@@ -21,7 +21,7 @@ easy to extend; prefer the smallest change that solves the task.
 - `Cargo.lock` is committed and every command uses `--locked`; `rust-toolchain.toml` pins the compiler and
   `rust-version` equals its minor. Add a dependency only with a reason in `[workspace.dependencies]`.
 - This repository's own GitHub Actions jobs run on GitHub-hosted runners only; actions are pinned by commit SHA. The
-  reusable `sign-release.yml` runs on the runner its caller names.
+  reusable `sign-release.yml` and the `sign-release` action run on the runner their caller names.
 - Change repo files with the Edit and Write tools, never `cat >`, `sed -i` or a heredoc through Bash.
 - Tasks live in the maintainer's backlog hub; this repo holds no backlog item files.
 
@@ -63,9 +63,10 @@ it with the hooks or recipes it describes.
   tsc; `just q-client` runs it and is part of `just q-check`. It mirrors `crates/core` (rules, step order, error codes):
   a format change changes both in one commit, and `client/test/cli.test.ts` must stay green. Extensions depend on it by
   tag, so its public API in `client/src/index.ts` is versioned with the repository.
-- `.github/workflows/sign-release.yml`: the reusable sign-only workflow other repositories call; its inputs are a public
-  interface. Never print the key or write it to disk; give it to the signing step only. That job installs nothing,
-  restores no cache and runs no script of the caller.
+- `.github/actions/sign-release/`: the composite action that signs and publishes, the one place of these steps. Other
+  repositories use it in a job of their own or through `.github/workflows/sign-release.yml`, the reusable sign-only
+  workflow that calls it; the inputs of both are a public interface. Never print the key or write it to disk; give it to
+  the signing step only. The action installs nothing, restores no cache and runs no script of the caller.
 - `justfile` imports one module per area from `just/<module>.just`; recipes are `<prefix>-<action>` with a one-line
   comment above: `q-` (group `quality`). The one exception is `release` (group `release`): release tooling calls it by
   that name.

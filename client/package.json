@@ -1,6 +1,6 @@
 {
   "name": "@evocaslab/extension-store-client",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Client kit for extension-store: signed self-update check and release packaging for self-hosted browser extensions",
   "license": "MIT OR Apache-2.0",
   "type": "module",

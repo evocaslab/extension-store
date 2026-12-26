@@ -1,0 +1,123 @@
+# The sign and publish steps of an extension release, in one place. It signs the zip that the caller's build job uploaded
+# and publishes the GitHub release of the tag (client/scripts/release.ts). It installs nothing, restores no cache and
+# runs no script of the caller: the caller's repository is only read (tag, origin/main, package file, public key,
+# changelog).
+#
+# Two ways in: a step of the caller's own job (the key may then be a secret of that job's GitHub environment), or the
+# reusable workflow .github/workflows/sign-release.yml, which calls this action.
+#
+#   jobs:
+#     build: ... # no secret; outputs.sha256; uploads the artifact `build` holding extension.zip
+#     sign:
+#       needs: build
+#       runs-on: ubuntu-latest
+#       environment: release
+#       permissions: {contents: write}
+#       steps:
+#         - uses: evocaslab/extension-store/.github/actions/sign-release@<tag commit SHA>  # vX.Y.Z
+#           with:
+#             update-key: ${{ secrets.UPDATE_KEY }}
+#             extension-id: sample-tool
+#             artifact: build
+#             zip: extension.zip
+#             sha256: ${{ needs.build.outputs.sha256 }}
+#             public-key-file: update-key.pub
+#             changelog: CHANGELOG.md
+#
+# Make it the only step of a job that has no secret in its job-level `env`: whatever else runs in that job shares the
+# runner with the key. The key reaches one step here, by its environment, and is never written to the disk. A
+# self-hosted runner needs git and Node 22.18 or newer. Docs: README.md "Releasing an extension".
+name: sign-release
+description: Sign the zip that the build job uploaded and publish the GitHub release of the tag.
+
+# GitHub does not enforce `required`: each of these is refused when empty, here or by release.ts.
+inputs:
+  update-key:
+    description: The private signing key, the contents of update-key.pem. Pass a secret of the calling job.
+    required: true
+  extension-id:
+    description: The store's name of the extension (2 to 64 of a-z, 0-9, -).
+    required: true
+  artifact:
+    description: The name of the workflow artifact the build job uploaded.
+    required: true
+  zip:
+    description: The path of the built zip inside the artifact.
+    required: true
+  sha256:
+    description: The SHA-256 of the zip, as the build job measured it.
+    required: true
+  public-key-file:
+    description: The public key the extension ships (update-key.pub), a path in the caller's repository.
+    required: true
+  changelog:
+    description: The changelog whose section for the version becomes the release notes, a path in the caller's repository.
+    required: true
+  package-file:
+    description: The JSON file whose version the tag must name, a path in the caller's repository.
+    default: package.json
+  min-chromium:
+    description: The oldest Chromium the release is for.
+    default: "120"
+  extra-dir:
+    description: A folder inside the artifact whose files are attached to the release unsigned; empty for none.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    # An empty name would download every artifact of the run.
+    - name: An artifact is named
+      shell: bash
+      env:
+        ARTIFACT: ${{ inputs.artifact }}
+      run: test -n "$ARTIFACT" || { echo "::error::the input artifact is empty"; exit 1; }
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        path: caller
+        # The tag is checked against main.
+        fetch-depth: 0
+        persist-credentials: false
+    # A self-hosted runner uses its own Node: a tool folder that other jobs can write to does not go beside the key.
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      if: runner.environment == 'github-hosted'
+      with:
+        node-version: lts/*
+        package-manager-cache: false
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ runner.temp }}/build
+    - name: Sign
+      shell: bash
+      env:
+        UPDATE_KEY: ${{ inputs.update-key }}
+        TAG: ${{ github.ref_name }}
+        EXTENSION_ID: ${{ inputs.extension-id }}
+        ZIP: ${{ inputs.zip }}
+        SHA256: ${{ inputs.sha256 }}
+        PUBLIC_KEY_FILE: ${{ inputs.public-key-file }}
+        CHANGELOG: ${{ inputs.changelog }}
+        PACKAGE_FILE: ${{ inputs.package-file }}
+        MIN_CHROMIUM: ${{ inputs.min-chromium }}
+      # The command is the one of the commit this action is pinned to.
+      run: >-
+        node "$GITHUB_ACTION_PATH/../../../client/scripts/release.ts" sign --repo caller --tag "$TAG"
+        --extension-id "$EXTENSION_ID" --zip "$RUNNER_TEMP/build/$ZIP" --sha256 "$SHA256"
+        --public-key-file "$PUBLIC_KEY_FILE" --changelog "$CHANGELOG" --package-file "$PACKAGE_FILE"
+        --min-chromium "$MIN_CHROMIUM" --out "$RUNNER_TEMP/release"
+    - name: Publish what an installed copy accepts
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        TAG: ${{ github.ref_name }}
+        EXTENSION_ID: ${{ inputs.extension-id }}
+        PUBLIC_KEY_FILE: ${{ inputs.public-key-file }}
+        PACKAGE_FILE: ${{ inputs.package-file }}
+        EXTRA_DIR: ${{ inputs.extra-dir }}
+      run: |
+        extra=()
+        if [ -n "$EXTRA_DIR" ]; then extra=(--extra-dir "$RUNNER_TEMP/build/$EXTRA_DIR"); fi
+        node "$GITHUB_ACTION_PATH/../../../client/scripts/release.ts" publish --repo caller --tag "$TAG" \
+          --extension-id "$EXTENSION_ID" --dir "$RUNNER_TEMP/release" --public-key-file "$PUBLIC_KEY_FILE" \
+          --package-file "$PACKAGE_FILE" "${extra[@]}"

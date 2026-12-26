@@ -11,7 +11,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { checkReleaseTag, expectNewer, publishRelease, readKeyFile, readPem, signRelease } from "../src/sign.ts";
 import type { PublishInput, SignInput } from "../src/sign.ts";
 import { sha256Hex } from "../src/verify.ts";
-import { makeKeys, zip } from "./helpers.ts";
+import { github, makeKeys, zip } from "./helpers.ts";
+import type { Stored } from "./helpers.ts";
 
 const KEY = makeKeys();
 const CHANGELOG = "# Changelog\n\n## [0.2.0]\n\n- Faster.\n";
@@ -171,61 +172,6 @@ describe("signing the build", () => {
 });
 
 const API = "https://api.example.org/repos/o/r";
-interface Stored {
-  tag_name: string;
-  draft: boolean;
-  body?: string;
-  assets: Map<string, Uint8Array>;
-}
-
-/** GitHub's releases in memory. `change` alters a file on its way in. */
-function github(releases: Map<number, Stored>, change = (_name: string, bytes: Uint8Array): Uint8Array => bytes): typeof fetch {
-  const assetOf = (id: number, name: string): object => ({ url: `${API}/asset/${String(id)}/${name}`, name });
-  const shown = (id: number, { tag_name, draft, assets }: Stored): object => ({
-    url: `${API}/releases/${String(id)}`,
-    upload_url: `${API}/up/${String(id)}{?name,label}`,
-    html_url: "https://example.org/o/r/releases/tag/untagged-1",
-    tag_name,
-    draft,
-    assets: [...assets.keys()].map((name) => assetOf(id, name)),
-  });
-  return async (input, init) => {
-    const { pathname, searchParams } = new URL(input as string);
-    const path = pathname.replace("/repos/o/r/", "");
-    const method = init?.method ?? "GET";
-    if (new Headers(init?.headers).get("authorization") !== "Bearer t") return new Response("", { status: 401 });
-    if (path === "releases/latest") {
-      const latest = [...releases].findLast(([, each]) => !each.draft);
-      return latest ? Response.json(shown(...latest)) : new Response("", { status: 404 });
-    }
-    if (path === "releases" && method === "GET") return Response.json([...releases].map((each) => shown(...each)));
-    if (path === "releases") {
-      const made: Stored = { ...(JSON.parse(init?.body as string) as Omit<Stored, "assets">), assets: new Map() };
-      const next = releases.size + 10;
-      releases.set(next, made);
-      return Response.json(shown(next, made));
-    }
-    const [kind = "", first = "", name = ""] = path.split("/");
-    const id = Number(first);
-    const release = releases.get(id);
-    if (!release) return new Response("", { status: 404 });
-    if (kind === "up") {
-      const asset = searchParams.get("name") ?? "";
-      // GitHub refuses a second file of the same name.
-      if (release.assets.has(asset)) return new Response("", { status: 422 });
-      release.assets.set(asset, change(asset, new Uint8Array(await new Response(init?.body ?? null).arrayBuffer())));
-      return Response.json(assetOf(id, asset));
-    }
-    if (kind === "asset" && method === "GET") return new Response(new Uint8Array(release.assets.get(name) ?? []));
-    if (method === "DELETE") {
-      if (kind === "asset") release.assets.delete(name);
-      else releases.delete(id);
-      return new Response(null, { status: 204 });
-    }
-    Object.assign(release, JSON.parse(init?.body as string));
-    return Response.json({});
-  };
-}
 
 describe("publishing", () => {
   const publish = (ask: typeof fetch, change: Partial<PublishInput> = {}): Promise<string> =>
@@ -254,7 +200,7 @@ describe("publishing", () => {
 
   it("publishes the signed and extra files, and removes an older draft of the tag", async () => {
     const releases = new Map([[1, old("v0.1.0")], [2, old("v0.2.0", true)], [3, old("v0.9.0", true)]]);
-    await expect(publish(github(releases), { extraDir: extra("Readme.md") })).resolves.toBe(
+    await expect(publish(github(releases, API), { extraDir: extra("Readme.md") })).resolves.toBe(
       "v0.2.0 is published: https://example.org/o/r/releases/tag/v0.2.0",
     );
     const tags = [...releases.values()].map(({ tag_name, draft }) => [tag_name, draft]);
@@ -266,7 +212,7 @@ describe("publishing", () => {
 
   it("publishes a first release", async () => {
     const releases = new Map<number, Stored>();
-    await publish(github(releases));
+    await publish(github(releases, API));
     expect([...releases.values()].map(({ draft }) => draft)).toEqual([false]);
   });
 
@@ -275,7 +221,7 @@ describe("publishing", () => {
     const assets = new Map([["release.json", text("signed")], ["Readme.md", text("old guide")]]);
     const releases = new Map([[1, { ...old("v0.2.0"), assets }]]);
     extra("sample-tool-firefox-0.2.0.zip", "firefox");
-    await publish(github(releases), { extraDir: extra("Readme.md") });
+    await publish(github(releases, API), { extraDir: extra("Readme.md") });
     const files = [...assets].map(([name, bytes]) => [name, new TextDecoder().decode(bytes)]);
     expect(Object.fromEntries(files)).toEqual({ "release.json": "signed", "Readme.md": "new guide", "sample-tool-firefox-0.2.0.zip": "firefox" });
     expect(releases.size).toBe(1);
@@ -283,14 +229,14 @@ describe("publishing", () => {
 
   it("refuses a tag that is out when there is no extra file to add", async () => {
     const releases = new Map([[1, old("v0.2.0")]]);
-    await expect(publish(github(releases))).rejects.toThrow("already published");
+    await expect(publish(github(releases, API))).rejects.toThrow("already published");
     mkdirSync(join(work, "empty"));
-    await expect(publish(github(releases), { extraDir: join(work, "empty") })).rejects.toThrow("already published");
+    await expect(publish(github(releases, API), { extraDir: join(work, "empty") })).rejects.toThrow("already published");
   });
 
   it("refuses when a higher version is out", async () => {
     const releases = new Map([[1, old("v0.3.0")]]);
-    await expect(publish(github(releases))).rejects.toThrow("already published");
+    await expect(publish(github(releases, API))).rejects.toThrow("already published");
     expect(releases.size).toBe(1);
   });
 
@@ -301,9 +247,9 @@ describe("publishing", () => {
 
   it("refuses an extra file with a name GitHub would change, and one that is no file", async () => {
     const releases = new Map<number, Stored>();
-    await expect(publish(github(releases), { extraDir: extra("release.json.") })).rejects.toThrow("would change");
+    await expect(publish(github(releases, API), { extraDir: extra("release.json.") })).rejects.toThrow("would change");
     mkdirSync(join(work, "other", "sub"), { recursive: true });
-    await expect(publish(github(releases), { extraDir: join(work, "other") })).rejects.toThrow("not a plain file");
+    await expect(publish(github(releases, API), { extraDir: join(work, "other") })).rejects.toThrow("not a plain file");
     expect(releases.size).toBe(0);
   });
 
@@ -311,21 +257,21 @@ describe("publishing", () => {
     const releases = new Map([[1, old("v0.1.0")]]);
     const flip = (name: string, bytes: Uint8Array): Uint8Array =>
       name === changed ? bytes.map((byte, at) => (at === 40 ? byte ^ 1 : byte)) : bytes;
-    await expect(publish(github(releases, flip))).rejects.toThrow();
+    await expect(publish(github(releases, API, flip))).rejects.toThrow();
     expect([...releases.keys()]).toEqual([1]);
   });
 
   it("refuses a release signed with a key that installed copies do not have", async () => {
     const releases = new Map<number, Stored>();
-    await expect(publish(github(releases), { publicKey: makeKeys().publicKey })).rejects.toMatchObject({ code: "bad_signature" });
+    await expect(publish(github(releases, API), { publicKey: makeKeys().publicKey })).rejects.toMatchObject({ code: "bad_signature" });
     expect(releases.size).toBe(0);
   });
 
   it("refuses when GitHub does", async () => {
-    await expect(publish(github(new Map()), { token: "wrong" })).rejects.toThrow("GitHub answered 401");
+    await expect(publish(github(new Map(), API), { token: "wrong" })).rejects.toThrow("GitHub answered 401");
     const releases = new Map<number, Stored>();
     const broken: typeof fetch = (input, init) =>
-      (input as string).endsWith("/releases/latest") ? Promise.resolve(new Response("", { status: 500 })) : github(releases)(input, init);
+      (input as string).endsWith("/releases/latest") ? Promise.resolve(new Response("", { status: 500 })) : github(releases, API)(input, init);
     await expect(publish(broken)).rejects.toThrow("500 for the latest release");
     expect(releases.size).toBe(0);
   });
