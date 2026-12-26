@@ -29,7 +29,8 @@ updates:
         applies-to: security-updates
         patterns: ["*"]
   - package-ecosystem: github-actions
-    directory: /
+    # "/" covers the workflows only: a composite action's folder is named beside it.
+    directories: ["/", "/.github/actions/sign-release"]
     schedule:
       interval: weekly
     cooldown:

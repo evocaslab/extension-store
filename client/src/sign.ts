@@ -1,6 +1,6 @@
 // The publisher's side that holds the key (`./sign`, Node only; the browser entry never imports it): check the tag,
 // sign the built zip, and publish the signed files as a GitHub release. It runs in the sign job of
-// .github/workflows/sign-release.yml beside the key, so it imports only Node and this kit: no dependencies. The key
+// .github/actions/sign-release beside the key, so it imports only Node and this kit: no dependencies. The key
 // comes in as text and is never written to the disk or put into a message.
 import { execFileSync } from "node:child_process";
 import { createPrivateKey, createPublicKey, sign } from "node:crypto";

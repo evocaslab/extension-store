@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-26
+
+### Added: the `sign-release` action
+
+- `.github/actions/sign-release`: the sign and publish steps as a composite action, for a job of your own, such as
+  one whose key is a secret of a GitHub environment. The key is its input `update-key`.
+
+### Changed
+
+- `sign-release.yml` runs that action; its inputs and its secret are unchanged.
+
 ## [0.2.0] - 2026-12-26
 
 ### Changed (breaking): `sign-release.yml` only signs
