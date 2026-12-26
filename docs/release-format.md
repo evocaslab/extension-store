@@ -107,7 +107,8 @@ In this order, and it stops at the first failure:
 Every value comes from inside the signed bytes, never from a file name or a URL. Steps 1 to 5 are `verify_release` and
 `verify_artifact`; step 6 is the client's, because the core reads no archives.
 
-When the new manifest asks for more permissions than the installed one, the client says so to the user.
+When the new manifest asks for more permissions than the installed one, the client says so to the user. The sites its
+content scripts run on (`content_scripts[].matches`) count as asked for.
 
 ## Error codes
 

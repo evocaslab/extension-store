@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Client kit: `changes.permissions` also names the sites that content scripts of the new version run on and that the
+  installed version did not ask for.
+
 ## [0.2.1] - 2026-12-26
 
 ### Added: the `sign-release` action

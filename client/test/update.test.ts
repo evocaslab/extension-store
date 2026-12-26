@@ -127,6 +127,18 @@ describe("preparePackage", () => {
     expect(await code(preparePackage(packageBytes({ ...MANIFEST, version: "1.2" }), release, installed))).toBe("accepted");
   });
 
+  it("names the sites a content script newly runs on as added access", async () => {
+    const { json } = await signedRelease(keys);
+    const { parseRelease } = await import("../src/index.ts");
+    const release = parseRelease(new TextEncoder().encode(json));
+    const scripts = (...matches: string[]) => ({ content_scripts: [{ matches, js: ["a.js"] }, { js: ["b.js"] }, null] });
+    const bytes = packageBytes({ version: "1.2.0", ...scripts("https://old.example.org/*", "<all_urls>") });
+    const before = { ...installed, manifest: scripts("https://old.example.org/*") };
+    expect((await preparePackage(bytes, release, before)).changes.permissions).toEqual(["<all_urls>"]);
+    const allowed = { ...installed, manifest: { host_permissions: ["https://old.example.org/*", "<all_urls>"] } };
+    expect((await preparePackage(bytes, release, allowed)).changes.permissions).toEqual([]);
+  });
+
   it("refuses file names that leave the folder", async () => {
     await expect(unzip(zip({ "../x": "1" }))).rejects.toThrow("bad name");
   });
