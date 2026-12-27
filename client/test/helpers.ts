@@ -134,6 +134,7 @@ export function github(
       else releases.delete(id);
       return new Response(null, { status: 204 });
     }
+    if (method === "GET") return Response.json(shown(id, release));
     Object.assign(release, JSON.parse(init?.body as string));
     return Response.json({});
   };
