@@ -7,6 +7,12 @@
 
 Signed release format and store for self-hosted browser extensions.
 
+<!-- dossier:readme-badges:start -->
+
+[![CI](https://github.com/evocaslab/extension-store/actions/workflows/check.yml/badge.svg)](https://github.com/evocaslab/extension-store/actions/workflows/check.yml) [![Release](https://img.shields.io/github/v/release/evocaslab/extension-store)](https://github.com/evocaslab/extension-store/releases/latest) [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](https://github.com/evocaslab/extension-store/blob/HEAD/LICENSE) ![MSRV 1.100](https://img.shields.io/badge/MSRV-1.100-blue)
+
+<!-- dossier:readme-badges:end -->
+
 An extension that is not published through a browser vendor's store still needs safe updates. `extension-store` gives
 it one signed description of each release and a check that a client, a server and a person run the same way.
 
