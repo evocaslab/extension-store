@@ -275,7 +275,12 @@ export async function publishRelease(input: PublishInput): Promise<string> {
     await downloadUpdate(from, release, { manifest: {}, read: () => Promise.resolve(undefined) });
     await call(draft.url, "PATCH", JSON.stringify({ draft: false }));
   } catch (error) {
-    await call(draft.url, "DELETE");
+    // The publishing request can reach GitHub and lose its answer: only a release that is still a draft is removed.
+    // A failed clean-up must not hide why the run failed; the next run removes a draft left behind.
+    const left = await call(draft.url)
+      .then(async (answer) => (await answer.json()) as GithubRelease)
+      .catch(() => undefined);
+    if (left?.draft === true) await call(draft.url, "DELETE").catch(() => undefined);
     throw error;
   }
   // A draft's address names it `untagged-…`; the published one is under its tag.

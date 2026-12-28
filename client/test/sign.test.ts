@@ -274,6 +274,18 @@ describe("publishing", () => {
     expect(releases.size).toBe(0);
   });
 
+  it("keeps the release when the answer to publishing it is lost", async () => {
+    const releases = new Map<number, Stored>();
+    const real = github(releases, API);
+    const lost: typeof fetch = async (input, init) => {
+      const answer = await real(input, init);
+      if (init?.method === "PATCH") throw new Error("connection lost");
+      return answer;
+    };
+    await expect(publish(lost)).rejects.toThrow("connection lost");
+    expect([...releases.values()].map(({ draft }) => draft)).toEqual([false]);
+  });
+
   it("refuses when GitHub does", async () => {
     await expect(publish(github(new Map(), API), { token: "wrong" })).rejects.toThrow("GitHub answered 401");
     const releases = new Map<number, Stored>();

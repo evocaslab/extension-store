@@ -16,6 +16,8 @@
 
 - Client kit: `changes.permissions` also names the sites that content scripts of the new version run on and that the
   installed version did not ask for.
+- The sign-release action no longer deletes a release that was published when the answer to publishing it got lost, and
+  a failed clean-up of a draft no longer hides why the run failed.
 
 ## [0.2.1] - 2026-12-26
 
