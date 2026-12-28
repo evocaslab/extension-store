@@ -121,8 +121,13 @@ export async function signRelease(input: SignInput): Promise<Release> {
   const files = await unzip(zip);
   const packed = files.get("manifest.json");
   if (!packed) throw new ReleaseError("the zip has no manifest.json");
-  const manifest = JSON.parse(new TextDecoder().decode(packed)) as { version?: unknown };
+  const manifest = JSON.parse(new TextDecoder().decode(packed)) as { version?: unknown; minimum_chrome_version?: unknown };
   const version = checkTag(tag, String(manifest.version));
+  const needed = manifest.minimum_chrome_version;
+  // The release would offer the build to browsers that refuse to load it.
+  if (typeof needed === "string" && compareVersions(minChromium, needed) < 0) {
+    throw new ReleaseError(`the build needs Chromium ${needed}, not ${minChromium}: raise min-chromium`);
+  }
   // A build for browser tests carries another key: copies of it could never be updated.
   const carries = [...files].some(([path, bytes]) => path.endsWith(".js") && Buffer.from(bytes).includes(shipped));
   if (!carries) throw new ReleaseError("the build does not carry the shipped public key");

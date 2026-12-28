@@ -9,7 +9,9 @@ export type ErrorCode =
   | "not_newer"
   | "unknown_artifact"
   | "artifact_mismatch"
-  // Client only: the package inside a verified release is damaged or disagrees with it, or a download failed.
+  // Client only: the running browser is older than a verified release needs, the package inside it is damaged or
+  // disagrees with it, or a download failed.
+  | "browser_too_old"
   | "bad_package"
   | "too_large"
   | "fetch_failed";

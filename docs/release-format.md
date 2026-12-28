@@ -107,16 +107,20 @@ In this order, and it stops at the first failure:
 Every value comes from inside the signed bytes, never from a file name or a URL. Steps 1 to 5 are `verify_release` and
 `verify_artifact`; step 6 is the client's, because the core reads no archives.
 
-When the new manifest asks for more permissions than the installed one, the client says so to the user.
+A client that knows the version of the browser it runs in also refuses, after step 4 and before any download, a release
+whose `browsers` entry for that browser has a higher `min_version`. A browser the list does not name is not refused.
+
+When the new manifest asks for more permissions than the installed one, the client says so to the user. The sites its
+content scripts run on (`content_scripts[].matches`) count as asked for.
 
 ## Error codes
 
 `bad_public_key`, `bad_private_key`, `bad_signature`, `malformed_release`, `unsupported_schema`, `wrong_extension`,
 `wrong_channel`, `not_newer`, `unknown_artifact`, `artifact_mismatch`.
 
-The TypeScript client kit adds three codes for what only a client meets: `bad_package` (the package is not a zip, has
-no `manifest.json`, or its manifest version differs from the release: step 6), `too_large` (a download is larger than
-its limit) and `fetch_failed`.
+The TypeScript client kit adds four codes for what only a client meets: `browser_too_old` (the running browser is older
+than the release's `min_version`), `bad_package` (the package is not a zip, has no `manifest.json`, or its manifest
+version differs from the release: step 6), `too_large` (a download is larger than its limit) and `fetch_failed`.
 
 ## Planned: publishing and serving
 

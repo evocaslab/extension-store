@@ -2,8 +2,20 @@
 
 ## [Unreleased]
 
+### Changed (breaking): signing compares the oldest Chromium
+
+- Signing refuses a build whose manifest has a `minimum_chrome_version` higher than `min-chromium`. Migration: when your
+  manifest asks for more than the default `120`, set `min-chromium` to the same version.
+
+### Added (breaking for code that lists every error code)
+
+- Client kit: `checkForUpdate` takes the running `browser` (name and version) and refuses a newer release whose
+  `min_version` is higher with the new code `browser_too_old`. Without `browser` nothing changes.
+
 ### Fixed
 
+- Client kit: `changes.permissions` also names the sites that content scripts of the new version run on and that the
+  installed version did not ask for.
 - The sign-release action no longer deletes a release that was published when the answer to publishing it got lost, and
   a failed clean-up of a draft no longer hides why the run failed.
 
