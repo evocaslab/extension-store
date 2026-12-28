@@ -51,6 +51,14 @@ repos:
         stages: [manual]
         always_run: true
 
+-   repo: https://github.com/evocaslab/dossier
+    # The generated README blocks are current: `dossier readme --write` refreshes them.
+    rev: 019d5f4f6b23641d29b4f9daafc6d702f7a486a6 # v0.8.2
+    hooks:
+    -   id: dossier
+        name: dossier readme-current
+        args: [readme-current]
+
 -   repo: local
     # Rust hooks (the gate runs the same commands itself): fmt and clippy on commit, the rest on push.
     hooks:
