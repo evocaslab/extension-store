@@ -81,6 +81,18 @@ describe("checkForUpdate", () => {
     expect(await code(checkForUpdate(options(server(changed))))).toBe("bad_signature");
   });
 
+  it("refuses a newer release that needs a newer browser than the one that is named", async () => {
+    const { files } = await published();
+    const on = (name: "chromium" | "firefox", version: string) =>
+      code(checkForUpdate({ ...options(server(files)), browser: { name, version } }));
+    expect(await on("chromium", "119.0.6045.105")).toBe("browser_too_old");
+    expect(await on("chromium", "120.0.0.0")).toBe("accepted");
+    // The release says nothing about this browser.
+    expect(await on("firefox", "1")).toBe("accepted");
+    const current = { ...options(server(files), "1.2.0"), browser: { name: "chromium" as const, version: "119" } };
+    expect((await checkForUpdate(current)).release).toBeUndefined();
+  });
+
   it("reports a failed fetch and an oversized answer", async () => {
     expect(await code(checkForUpdate(options(server({}))))).toBe("fetch_failed");
     const failing: FetchFn = () => Promise.reject(new Error("offline"));
@@ -125,6 +137,18 @@ describe("preparePackage", () => {
     expect(await code(preparePackage(zip({ "app.html": "x" }), release, installed))).toBe("bad_package");
     expect(await code(preparePackage(new Uint8Array(40), release, installed))).toBe("bad_package");
     expect(await code(preparePackage(packageBytes({ ...MANIFEST, version: "1.2" }), release, installed))).toBe("accepted");
+  });
+
+  it("names the sites a content script newly runs on as added access", async () => {
+    const { json } = await signedRelease(keys);
+    const { parseRelease } = await import("../src/index.ts");
+    const release = parseRelease(new TextEncoder().encode(json));
+    const scripts = (...matches: string[]) => ({ content_scripts: [{ matches, js: ["a.js"] }, { js: ["b.js"] }, null] });
+    const bytes = packageBytes({ version: "1.2.0", ...scripts("https://old.example.org/*", "<all_urls>") });
+    const before = { ...installed, manifest: scripts("https://old.example.org/*") };
+    expect((await preparePackage(bytes, release, before)).changes.permissions).toEqual(["<all_urls>"]);
+    const allowed = { ...installed, manifest: { host_permissions: ["https://old.example.org/*", "<all_urls>"] } };
+    expect((await preparePackage(bytes, release, allowed)).changes.permissions).toEqual([]);
   });
 
   it("refuses file names that leave the folder", async () => {

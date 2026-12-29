@@ -32,12 +32,16 @@ export interface Installed {
 
 const PERMISSION_KEYS = ["permissions", "optional_permissions", "host_permissions", "optional_host_permissions"];
 
+function strings(list: unknown): string[] {
+  return Array.isArray(list) ? list.filter((item): item is string => typeof item === "string") : [];
+}
+
+/** What the manifest asks for, with the sites its content scripts run on: those need no host permission. */
 function permissionsOf(manifest: unknown): string[] {
   const fields = (manifest ?? {}) as Record<string, unknown>;
-  return PERMISSION_KEYS.flatMap((key) => {
-    const list = fields[key];
-    return Array.isArray(list) ? list.filter((p): p is string => typeof p === "string") : [];
-  });
+  const scripts: unknown[] = Array.isArray(fields.content_scripts) ? fields.content_scripts : [];
+  const sites = scripts.flatMap((script) => strings((script as { matches?: unknown } | null)?.matches));
+  return [...PERMISSION_KEYS.flatMap((key) => strings(fields[key])), ...sites];
 }
 
 function same(a: Uint8Array, b: Uint8Array): boolean {

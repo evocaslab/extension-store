@@ -45,8 +45,9 @@ afterEach(() => {
   rmSync(work, { recursive: true, force: true });
 });
 
-const built = (version = "0.2.0", key = KEY.publicKey): Uint8Array =>
-  zip({ "manifest.json": JSON.stringify({ version }), "chunks/app.js": `const key="${key}"` });
+const built = (version = "0.2.0", key = KEY.publicKey, more = {}): Uint8Array =>
+  zip({ "manifest.json": JSON.stringify({ version, ...more }), "chunks/app.js": `const key="${key}"` });
+const needing = (minimum_chrome_version: string): Uint8Array => built("0.2.0", KEY.publicKey, { minimum_chrome_version });
 
 async function signed(change: Partial<SignInput> = {}, bytes = built()): ReturnType<typeof signRelease> {
   return signRelease({
@@ -156,6 +157,11 @@ describe("signing the build", () => {
     for (const name of readdirSync(dir)) expect(readFileSync(join(dir, name)).includes(secretLine)).toBe(false);
   });
 
+  it("takes a build that needs the stated Chromium or an older one", async () => {
+    await expect(signed({}, needing("137"))).resolves.toMatchObject({ version: "0.2.0" });
+    await expect(signed({}, needing("120"))).resolves.toMatchObject({ version: "0.2.0" });
+  });
+
   it.each<[string, () => ReturnType<typeof signRelease>, string]>([
     ["a tag that is not the version", () => signed({ tag: "v0.3.0" }), "is not v0.2.0"],
     ["another key", () => signed({ pem: makeKeys().pem }), "is not the key"],
@@ -164,6 +170,7 @@ describe("signing the build", () => {
     ["a zip without a manifest", () => signed({}, zip({ "app.js": "x" })), "no manifest.json"],
     ["a build that carries another key", () => signed({}, built("0.2.0", makeKeys().publicKey)), "does not carry"],
     ["a version without a changelog text", () => signed({ changelog: "# Changelog\n" }), "no text for 0.2.0"],
+    ["a build that needs a newer Chromium", () => signed({}, needing("137.0.1")), "needs Chromium 137.0.1, not 137"],
     ["an id that breaks the format", () => signed({ extensionId: "Sample Tool" }), "malformed_release"],
   ])("refuses %s and writes nothing", async (_, run, why) => {
     await expect(run()).rejects.toThrow(why);
@@ -265,6 +272,18 @@ describe("publishing", () => {
     const releases = new Map<number, Stored>();
     await expect(publish(github(releases, API), { publicKey: makeKeys().publicKey })).rejects.toMatchObject({ code: "bad_signature" });
     expect(releases.size).toBe(0);
+  });
+
+  it("keeps the release when the answer to publishing it is lost", async () => {
+    const releases = new Map<number, Stored>();
+    const real = github(releases, API);
+    const lost: typeof fetch = async (input, init) => {
+      const answer = await real(input, init);
+      if (init?.method === "PATCH") throw new Error("connection lost");
+      return answer;
+    };
+    await expect(publish(lost)).rejects.toThrow("connection lost");
+    expect([...releases.values()].map(({ draft }) => draft)).toEqual([false]);
   });
 
   it("refuses when GitHub does", async () => {

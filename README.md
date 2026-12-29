@@ -7,6 +7,12 @@
 
 Signed release format and store for self-hosted browser extensions.
 
+<!-- dossier:readme-badges:start -->
+
+[![CI](https://github.com/evocaslab/extension-store/actions/workflows/check.yml/badge.svg)](https://github.com/evocaslab/extension-store/actions/workflows/check.yml) [![Release](https://img.shields.io/github/v/tag/evocaslab/extension-store?sort=semver&label=release)](https://github.com/evocaslab/extension-store/tags) [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](https://github.com/evocaslab/extension-store/blob/HEAD/LICENSE) ![MSRV 1.100](https://img.shields.io/badge/MSRV-1.100-blue)
+
+<!-- dossier:readme-badges:end -->
+
 An extension that is not published through a browser vendor's store still needs safe updates. `extension-store` gives
 it one signed description of each release and a check that a client, a server and a person run the same way.
 
@@ -122,6 +128,7 @@ const options = {
   extensionId: "sample-tool",
   channel: "stable" as const,
   installedVersion: browser.runtime.getManifest().version,
+  browser: { name: "chromium" as const, version: "137.0.0.0" }, // the running one; leave it out when it is not known
   fetch: globalThis.fetch.bind(globalThis),
   now: Date.now,
 };
@@ -134,8 +141,8 @@ try {
     // prepared.files: the verified package, ready for the extension to write over its own folder.
   }
 } catch (e) {
-  if (e instanceof StoreError) console.error(e.code); // the codes of docs/release-format.md, plus bad_package,
-  else throw e; //                                       too_large and fetch_failed
+  if (e instanceof StoreError) console.error(e.code); // the codes of docs/release-format.md
+  else throw e;
 }
 ```
 
@@ -226,7 +233,7 @@ It takes the workflow's inputs, without `runs-on` and `environment` (those are y
 | `public-key-file` | the public key the extension ships, a path in your repository | required |
 | `changelog` | needs a `## [<version>]` section, a path in your repository | required |
 | `package-file` | the tag must be `v` plus its `version` | `package.json` |
-| `min-chromium` | the oldest Chromium the release is for | `120` |
+| `min-chromium` | the oldest Chromium the release is for, not lower than the manifest's `minimum_chrome_version` | `120` |
 | `extra-dir` | a folder in the artifact whose files are attached unsigned | none |
 
 The job refuses when the tag is not on `origin/main` or is not the checked out commit; when the tag, the package file
