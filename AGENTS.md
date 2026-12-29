@@ -27,7 +27,7 @@ easy to extend; prefer the smallest change that solves the task.
 
 ## Workflow
 
-1. Never edit on `main`: work in a branch inside a worktree (`git worktree add -b <type>/<name> .worktrees/<name>
+1. Never edit on `main`: work in a branch inside a worktree (`git worktree add -b <type>/<name> .claude/worktrees/<name>
    origin/main`); push every commit right away.
 2. `just q-fast` while editing; `just q-check` (the full gate) before calling it done.
 3. Commits are Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`).
