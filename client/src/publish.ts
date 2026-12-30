@@ -79,7 +79,7 @@ export function checkTag(tag: string, version: string): string {
  * `undefined` when the changelog has no such section.
  */
 export function changelogSection(changelog: string, version: string): string | undefined {
-  const lines = changelog.split("\n");
+  const lines = changelog.split(/\r?\n/);
   const heads = [`## ${version}`, `## [${version}]`];
   const start = lines.findIndex((line) => heads.some((h) => line === h || line.startsWith(`${h} `)));
   if (start < 0) {

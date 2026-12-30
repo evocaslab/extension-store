@@ -31,6 +31,14 @@ describe("changelogSection", () => {
     expect(changelogSection("## 0.13.0 (2026-12-18)\n\n- New.\n", "0.13.0")).toBe("- New.");
   });
 
+  it("reads a changelog with CRLF line ends", () => {
+    const crlf = CHANGELOG.replaceAll("\n", "\r\n");
+    expect(changelogSection(crlf, "1.1.0")).toBe("- Older.");
+    expect(changelogSection("## [1.2.0]\r\n\r\n- First.\r\n- Second.\r\n\r\n## [1.1.0]\r\n", "1.2.0")).toBe(
+      "- First.\n- Second.",
+    );
+  });
+
   it("returns nothing for an unknown version, and does not take 1.2.0 for 1.2", () => {
     expect(changelogSection(CHANGELOG, "9.9.9")).toBeUndefined();
     expect(changelogSection(CHANGELOG, "1.2")).toBeUndefined();
