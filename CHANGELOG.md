@@ -16,6 +16,9 @@
 
 - Client kit: `changes.permissions` also names the sites that content scripts of the new version run on and that the
   installed version did not ask for.
+- Client kit: `unzip` rejects duplicate entries, cut central directory entries, empty entries starting past the end of
+  the file, trailing bytes and deflated entries larger than their declared size while reading, and skips end-record
+  bytes inside the archive comment; `changelogSection` accepts CRLF line ends.
 - The sign-release action no longer deletes a release that was published when the answer to publishing it got lost, and
   a failed clean-up of a draft no longer hides why the run failed.
 
