@@ -247,9 +247,12 @@ Pin the workflow to a tag's **commit**, not the id of the annotated tag object: 
 and no jobs. `scripts/release/release.sh` prints the right id after tagging. The job runs the code of that commit. A
 self-hosted runner needs git, Node 22.18 or newer and a current runner version (the workflow: `job.workflow_sha`).
 
-One-time setup: `extension-store keygen --dir <folder outside git>`, keep a backup of `update-key.pem`, store its
-contents as the secret `UPDATE_KEY` of the GitHub environment `release` (require a reviewer, allow tags only), and put
-`update-key.pub` into the extension. Pass the secret by name as above, also when only the environment has it.
+One-time setup: `extension-store keygen --dir <folder outside git>`, keep a backup of `update-key.pem`, and put
+`update-key.pub` into the extension. Where to store the contents of `update-key.pem` as `UPDATE_KEY` depends on how you
+call signing: with the action in your own `environment: release` job, store `UPDATE_KEY` as a secret of the GitHub
+environment `release` (require a reviewer, allow tags only) and pass `update-key: ${{ secrets.UPDATE_KEY }}`; with the
+reusable workflow `sign-release.yml`, store `UPDATE_KEY` as a repository secret instead (a reusable workflow cannot be
+handed an environment secret) and pass it under `secrets:` as above.
 
 The same steps run by hand: `node client/scripts/release.ts sign|publish` (its options are at the head of the file). A
 script of yours can import them from `@evocaslab/extension-store-client/sign` (Node only): `signRelease`,
