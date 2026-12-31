@@ -7,7 +7,7 @@
 # (sign-release.yml is sign-only and publishes from an extension's repo; this repository's tiers did not change), and
 # after its steps moved into .github/actions/sign-release (that workflow and the action are about an extension's release,
 # not this repository's tiers: none changed), and after a comment fix in release.yml (no tier changed). Checked on
-# 2026-12-31 after a comment and input description fix in sign-release.yml (no tier changed).
+# 2026-12-31 after a comment fix in sign-release.yml and the action (no tier changed).
 format: atlas/0
 workspace: dev-flow
 title: "extension-store dev flow: tiers and release gate"

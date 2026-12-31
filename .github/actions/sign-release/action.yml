@@ -3,8 +3,8 @@
 # runs no script of the caller: the caller's repository is only read (tag, origin/main, package file, public key,
 # changelog).
 #
-# Two ways in: a step of the caller's own job (the key may then be a secret of that job's GitHub environment), or the
-# reusable workflow .github/workflows/sign-release.yml, which calls this action.
+# Two ways in: a step of the caller's own job, or the reusable workflow .github/workflows/sign-release.yml, which calls
+# this action. Either way the key may be a secret of the job's GitHub environment.
 #
 #   jobs:
 #     build: ... # no secret; outputs.sha256; uploads the artifact `build` holding extension.zip
