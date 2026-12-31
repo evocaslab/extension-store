@@ -12,8 +12,8 @@ each. Status: `built` (every line names a test that exists), `partial`, `planned
 | US-1 | sign a release so that installed copies accept it | publisher | built |
 | US-2 | never get a changed, foreign or older package | user of an extension | partial |
 
-Planned, without an entry yet: upload a release to a store that refuses a non-newer version, add self-update with a few
-lines of a client kit, browse the extensions of a store and install one.
+Planned, without an entry yet: upload a release to a store that refuses a non-newer version, browse the extensions of a
+store and install one.
 
 ## US-1: sign a release so that installed copies accept it
 
@@ -35,7 +35,7 @@ proof:
 
 ## US-2: never get a changed, foreign or older package
 
-The check is built and tested; no client kit calls it yet.
+The check is built and tested, and the TypeScript client kit calls it.
 
 ```yaml
 schema: 1
