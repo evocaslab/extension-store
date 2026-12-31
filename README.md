@@ -199,8 +199,8 @@ jobs:
 
 #### The action in your own job
 
-Use the action when the key is a secret of a GitHub environment (a reusable workflow cannot be handed such a secret),
-or when you want the job to be yours. The `sign` job above becomes:
+Use the action when you want the job to be yours. A key that is a secret of a GitHub environment works both ways: the
+workflow's job runs in that environment, and you pass the secret by name. The `sign` job above becomes:
 
 ```yaml
   sign:

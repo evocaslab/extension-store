@@ -21,6 +21,8 @@
   bytes inside the archive comment; `changelogSection` accepts CRLF line ends.
 - The sign-release action no longer deletes a release that was published when the answer to publishing it got lost, and
   a failed clean-up of a draft no longer hides why the run failed.
+- Docs: a key kept as a secret of a GitHub environment also works with `sign-release.yml`, passed by name. README and
+  the workflow's header said it could not.
 
 ## [0.2.1] - 2026-12-26
 

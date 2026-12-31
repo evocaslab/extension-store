@@ -3,8 +3,8 @@ name: sign-release
 # Reusable SIGN-ONLY workflow for an extension's own repository. The caller builds the extension in its own job, which
 # has no secret, and uploads the zip as a workflow artifact. This job signs that zip and publishes the GitHub release of
 # the tag by the steps of the action .github/actions/sign-release, which installs nothing, restores no cache and runs no
-# script of the caller. A key that is a secret of a GitHub environment cannot be passed to a reusable workflow: such a
-# repository uses the action in a job of its own.
+# script of the caller. The key may be a secret of the GitHub environment `environment`: the job here runs in it, and
+# the caller still passes the secret by name, as below.
 #
 # Call it from the extension's release workflow on a tag push, pinned to the commit of a tag of this repository:
 #
