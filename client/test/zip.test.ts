@@ -172,4 +172,22 @@ describe("unzip", () => {
     expect(error).toBeInstanceOf(ZipError);
     expect((error as ZipError).message).toMatch(/bad entry/);
   });
+
+  it("refuses an entry that inflates to less than its declared size", async () => {
+    const bytes = buildZip([{ name: "a.txt", content: "hi", size: 100 }]);
+    await expect(unzip(bytes)).rejects.toThrow(/bad size of a\.txt/);
+  });
+
+  it("refuses a central directory with a wrong signature or a missing header", async () => {
+    const corrupt = buildZip([{ name: "a.txt", content: "ok" }]);
+    const view = new DataView(corrupt.buffer, corrupt.byteOffset, corrupt.byteLength);
+    view.setUint32(view.getUint32(corrupt.length - 22 + 16, true), 0, true);
+
+    const short = buildZip([{ name: "a.txt", content: "ok" }]);
+    new DataView(short.buffer, short.byteOffset, short.byteLength).setUint16(short.length - 22 + 10, 2, true);
+
+    for (const bad of [corrupt, short]) {
+      await expect(unzip(bad)).rejects.toThrow(/bad directory/);
+    }
+  });
 });
