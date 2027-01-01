@@ -30,7 +30,7 @@ name: sign-release
 # The code that runs is the one of the commit the caller pinned (`job.workflow_repository` and `job.workflow_sha`).
 # The key reaches one step, by its environment, and is never written to the disk. The job runs in the GitHub environment
 # `environment` so that a reviewer and a tag rule can guard the secret. The caller chooses the runner; a self-hosted one
-# needs git and Node 22.18 or newer. Docs: README.md "Releasing an extension".
+# needs git and Node 22.18 or newer. Docs: docs/client-kit.md "Releasing an extension".
 on:
   workflow_call:
     inputs:

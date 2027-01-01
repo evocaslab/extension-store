@@ -5,7 +5,7 @@ meant within 7 days. For a vulnerability, follow [SECURITY.md](SECURITY.md) inst
 
 ## Set up and check
 
-You need the tools listed under "Needs" in the [README](README.md). Then:
+You need the tools listed in [Needs](docs/needs.md). Then:
 
 ```bash
 prek install
