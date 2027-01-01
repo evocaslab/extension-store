@@ -27,6 +27,8 @@
   the workflow's header said it could not.
 - Docs: the README is a short front page; commands are in `docs/usage.md`, the client kit and signing in
   `docs/client-kit.md`, the needs table in `docs/needs.md`.
+- Docs: the client kit example says `publicKey` is the text of `update-key.pub` without its newline, not that text
+  encoded in base64 again.
 
 ## [0.2.1] - 2026-12-26
 
