@@ -21,11 +21,12 @@ function cli(...args: string[]): { code: number; out: Record<string, unknown> } 
   return { code: run.status ?? -1, out: JSON.parse(run.stdout) as Record<string, unknown> };
 }
 
+// A cold Cargo build can exceed Vitest's default 10-second hook timeout.
 beforeAll(() => {
   if (hasCargo) {
     execFileSync("cargo", ["build", "--locked", "--quiet", "-p", "evocaslab-extension-store-cli"], { cwd: root, stdio: "pipe" });
   }
-});
+}, 120_000);
 
 afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
