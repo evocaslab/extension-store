@@ -23,6 +23,8 @@
   a failed clean-up of a draft no longer hides why the run failed.
 - Docs: a key kept as a secret of a GitHub environment also works with `sign-release.yml`, passed by name. README and
   the workflow's header said it could not.
+- Docs: the README is a short front page; commands are in `docs/usage.md`, the client kit and signing in
+  `docs/client-kit.md`, the needs table in `docs/needs.md`.
 
 ## [0.2.1] - 2026-12-26
 
