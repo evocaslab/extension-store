@@ -8,7 +8,7 @@ import { dirname, join, resolve } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { checkReleaseTag, expectNewer, publishRelease, readKeyFile, readPem, signRelease } from "../src/sign.ts";
+import { checkReleaseTag, expectNewer, publishRelease, readKeyFile, readPem, ReleaseError, signRelease } from "../src/sign.ts";
 import type { PublishInput, SignInput } from "../src/sign.ts";
 import { sha256Hex } from "../src/verify.ts";
 import { github, makeKeys, zip } from "./helpers.ts";
@@ -266,6 +266,20 @@ describe("publishing", () => {
       name === changed ? bytes.map((byte, at) => (at === 40 ? byte ^ 1 : byte)) : bytes;
     await expect(publish(github(releases, API, flip))).rejects.toThrow();
     expect([...releases.keys()]).toEqual([1]);
+  });
+
+  it("removes the draft when the signed release in dir is for another version than the tag", async () => {
+    const dir = join(work, "other-release");
+    const bytes = built("0.1.5");
+    await signed({ tag: "v0.1.5", changelog: "# Changelog\n\n## [0.1.5]\n\n- Fix.\n", dir }, bytes);
+    writeFileSync(join(dir, "sample-tool-0.2.0.zip"), bytes);
+    for (const latest of ["v0.1.0", "v0.1.5"]) {
+      const releases = new Map([[1, old(latest)]]);
+      const error = await publish(github(releases, API), { dir }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ReleaseError);
+      expect((error as ReleaseError).message).toMatch(/the uploaded release is not 0\.2\.0/);
+      expect([...releases.keys()]).toEqual([1]);
+    }
   });
 
   it("refuses a release signed with a key that installed copies do not have", async () => {

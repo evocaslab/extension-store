@@ -139,4 +139,25 @@ describe("unzip", () => {
     const tooFar = new Uint8Array(Buffer.concat([buildZip([{ name: "a.txt", content: "ok" }]), Buffer.alloc(65536)]));
     await expect(unzip(tooFar)).rejects.toThrow(ZipError);
   });
+
+  it("refuses archives over MAX_TOTAL and entries with out-of-bounds or corrupt local headers", async () => {
+    const overTotal = buildZip([
+      { name: "a.txt", content: "a", method: 0 },
+      { name: "b.txt", content: "", method: 0, size: 64 * 1024 * 1024 },
+    ]);
+
+    const outOfBounds = buildZip([{ name: "a.txt", content: "ok", method: 0 }]);
+    const view = new DataView(outOfBounds.buffer, outOfBounds.byteOffset, outOfBounds.byteLength);
+    const centralAt = view.getUint32(outOfBounds.length - 22 + 16, true);
+    view.setUint32(centralAt + 42, outOfBounds.length - 10, true);
+
+    const corruptLocal = buildZip([{ name: "a.txt", content: "ok", method: 0 }]);
+    corruptLocal[0] = 0;
+
+    for (const bad of [overTotal, outOfBounds, corruptLocal]) {
+      const error = await unzip(bad).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ZipError);
+      expect((error as ZipError).message).toMatch(/bad entry/);
+    }
+  });
 });
