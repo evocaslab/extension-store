@@ -26,7 +26,7 @@
 #
 # Make it the only step of a job that has no secret in its job-level `env`: whatever else runs in that job shares the
 # runner with the key. The key reaches one step here, by its environment, and is never written to the disk. A
-# self-hosted runner needs git and Node 22.18 or newer. Docs: README.md "Releasing an extension".
+# self-hosted runner needs git and Node 22.18 or newer. Docs: docs/client-kit.md "Releasing an extension".
 name: sign-release
 description: Sign the zip that the build job uploaded and publish the GitHub release of the tag.
 

@@ -4,6 +4,22 @@ An extension that updates itself outside a browser vendor's store has to decide 
 is meant for it and is newer. `extension-store` answers all three from one small signed file, `release.json`, before the
 package is downloaded.
 
+## In plain words
+
+An extension that is not published through a browser vendor's store still needs safe updates. `extension-store` gives
+it one signed description of each release and a check that a client, a server and a person run the same way.
+
+Browser extensions distributed outside the Chrome or Firefox public stores still need a safe way to update.
+`extension-store` gives each release a signed file list (`release.json` and `release.json.sig`) so the extension can
+check that an update really came from you and was not tampered with. It includes a command-line tool
+(`extension-store`) to create keys and sign or check releases, a TypeScript client kit that runs inside the extension,
+and a reusable GitHub workflow (`sign-release.yml`) to sign and publish what your build made. It is built for developers and
+teams who self-host browser extensions and want safe updates without going through a vendor store.
+
+For example, if you host `sample-tool` at `https://files.example.org/sample-tool`, you sign each new release with your
+private key and upload the zip, `release.json`, and `release.json.sig`; the installed extension checks the signature
+using the public key built into it and only prepares the update when every check passes.
+
 ## Why not something else
 
 - **A signature on each package** says who made it, but the version sits inside the archive and the channel nowhere.
