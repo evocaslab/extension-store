@@ -180,8 +180,8 @@ fn keys_survive_their_text_forms() {
 #[test]
 fn bad_private_keys_are_refused() {
     let pem = new_key().to_pem().unwrap();
-    let truncated = &pem[..pem.len() / 2];
-    for bad in ["", "not pem", truncated] {
+    let truncated: String = pem.chars().take(pem.len() / 2).collect();
+    for bad in ["", "not pem", truncated.as_str()] {
         let error = PrivateKey::from_pem(bad).unwrap_err();
         assert_eq!(error.code(), "bad_private_key", "{} bytes", bad.len());
     }
