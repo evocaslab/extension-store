@@ -101,6 +101,20 @@ describe("checkForUpdate", () => {
     expect(await code(checkForUpdate(options(big)))).toBe("too_large");
   });
 
+  it("reports a connection lost in the middle of a body as a failed fetch", async () => {
+    const lost: FetchFn = () =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              controller.error(new TypeError("connection lost"));
+            },
+          }),
+        ),
+      );
+    expect(await code(checkForUpdate(options(lost)))).toBe("fetch_failed");
+  });
+
   it("refuses an answer whose Content-Length header exceeds the limit", async () => {
     // The body itself is tiny, so only the header can be the reason.
     const declared: FetchFn = () =>

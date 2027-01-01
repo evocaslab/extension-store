@@ -87,16 +87,19 @@ async function readLimited(response: Response, limit: number): Promise<Uint8Arra
 }
 
 async function get(options: UpdateOptions, name: string, limit: number): Promise<Uint8Array> {
-  let response: Response;
   try {
-    response = await options.fetch(join(options.baseUrl, name), { cache: "no-store" });
+    const response = await options.fetch(join(options.baseUrl, name), { cache: "no-store" });
+    if (!response.ok) {
+      throw new StoreError("fetch_failed", `${name}: HTTP ${response.status}`);
+    }
+    // `await` here, so that a connection lost in the middle of the body is caught too.
+    return await readLimited(response, limit);
   } catch (e) {
+    if (e instanceof StoreError) {
+      throw e;
+    }
     throw new StoreError("fetch_failed", `${name}: ${e instanceof Error ? e.message : String(e)}`);
   }
-  if (!response.ok) {
-    throw new StoreError("fetch_failed", `${name}: HTTP ${response.status}`);
-  }
-  return readLimited(response, limit);
 }
 
 /** Looks for a newer signed release. A refusal (bad signature, other extension or channel) throws a `StoreError`. */

@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- Client kit: a connection lost in the middle of a download is reported as `StoreError` `fetch_failed`, not as a raw
+  error.
 - Client kit: `changes.permissions` also names the sites that content scripts of the new version run on and that the
   installed version did not ask for.
 - Client kit: `unzip` rejects duplicate entries, cut central directory entries, empty entries starting past the end of
