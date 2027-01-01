@@ -225,11 +225,8 @@ fn an_empty_or_repeated_browser_list_is_refused() {
 #[test]
 fn an_artifact_digest_that_is_not_lower_case_hex_of_64_is_refused() {
     let good = Sha256Digest::of(ZIP).to_string();
-    for bad in [
-        good[1..].to_owned(),
-        good.to_uppercase(),
-        format!("g{}", &good[1..]),
-    ] {
+    let short: String = good.chars().skip(1).collect();
+    for bad in [short.clone(), good.to_uppercase(), format!("g{short}")] {
         assert_malformed("/artifacts/0/sha256", &serde_json::json!(bad));
     }
 }
