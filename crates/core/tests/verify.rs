@@ -176,3 +176,41 @@ fn keys_survive_their_text_forms() {
     assert_eq!(public, key.public_key());
     assert!(!format!("{key:?}").contains("PRIVATE"));
 }
+
+#[test]
+fn invalid_extension_ids_are_refused() {
+    let key = new_key();
+    let too_long = "a".repeat(65);
+    for bad in ["-x", "Sample", "../other", "a", too_long.as_str()] {
+        let error = bad.parse::<ExtensionId>().unwrap_err();
+        assert_eq!(error.code(), "malformed_release", "{bad:?}");
+
+        let to = format!(r#""extension_id":"{bad}""#);
+        let json = document("1.2.0").replace(r#""extension_id":"sample-tool""#, &to);
+        assert!(json.contains(&to), "the case {bad} changed nothing");
+        let signature = key.sign(json.as_bytes());
+        let error = check(&json, &signature, key.public_key(), "sample-tool", None).unwrap_err();
+        assert_eq!(error.code(), "malformed_release", "{bad:?}");
+    }
+}
+
+#[test]
+fn duplicate_artifact_names_are_refused() {
+    let key = new_key();
+    let mut doc: serde_json::Value = serde_json::from_str(&document("1.2.0")).unwrap();
+    let first = doc["artifacts"][0].clone();
+    doc["artifacts"].as_array_mut().unwrap().push(first);
+    let json = doc.to_string();
+    let signature = key.sign(json.as_bytes());
+    let error = check(&json, &signature, key.public_key(), "sample-tool", None).unwrap_err();
+    assert_eq!(error.code(), "malformed_release");
+}
+
+#[test]
+fn bad_public_keys_are_refused() {
+    let invalid_point = format!("Ag{}=", "A".repeat(41));
+    for bad in ["", "not base64", "AAAA", invalid_point.as_str()] {
+        let error = bad.parse::<PublicKey>().unwrap_err();
+        assert_eq!(error.code(), "bad_public_key", "{bad:?}");
+    }
+}
