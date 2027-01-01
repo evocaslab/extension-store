@@ -100,6 +100,13 @@ describe("checkForUpdate", () => {
     const big = server({ "/release.json": "x".repeat(2 * 1024 * 1024), "/release.json.sig": "" });
     expect(await code(checkForUpdate(options(big)))).toBe("too_large");
   });
+
+  it("refuses an answer whose Content-Length header exceeds the limit", async () => {
+    // The body itself is tiny, so only the header can be the reason.
+    const declared: FetchFn = () =>
+      Promise.resolve(new Response("x", { headers: { "content-length": String(2 * 1024 * 1024) } }));
+    expect(await code(checkForUpdate(options(declared)))).toBe("too_large");
+  });
 });
 
 describe("downloadUpdate", () => {

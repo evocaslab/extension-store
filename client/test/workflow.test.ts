@@ -95,8 +95,6 @@ describe("sign-release.yml", () => {
 
 describe("the action's commands", () => {
   const KEY = makeKeys();
-  /** The line of a PEM that holds the key itself. */
-  const secretLine = KEY.pem.split("\n")[1] ?? "";
   // The gate runs these tests inside a git hook, whose GIT_DIR would turn every git call on the real repository.
   const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
   const releases = new Map<number, Stored>();
@@ -199,7 +197,9 @@ describe("the action's commands", () => {
   const files = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)]));
   /** Nothing printed, written or uploaded holds the key. */
-  const expectNoKey = (printed: string): void => {
+  const expectNoKey = (printed: string, key: string = KEY.pem): void => {
+    // The line of a PEM that holds the key itself.
+    const secretLine = key.split("\n")[1] ?? "";
     expect(secretLine).not.toBe("");
     expect(printed).not.toContain(secretLine);
     for (const file of files(work)) expect(readFileSync(file).includes(secretLine), file).toBe(false);
@@ -227,6 +227,6 @@ describe("the action's commands", () => {
     expect(done.failed).toBe(true);
     expect(done.printed).toContain(why);
     expect(releases.size).toBe(0);
-    expectNoKey(done.printed);
+    expectNoKey(done.printed, change["update-key"] || KEY.pem);
   });
 });

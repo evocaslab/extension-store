@@ -160,4 +160,16 @@ describe("unzip", () => {
       expect((error as ZipError).message).toMatch(/bad entry/);
     }
   });
+
+  it("refuses an entry with an unsupported compression method", async () => {
+    // The data is a valid deflate stream; only the method in the central header is changed.
+    const bytes = buildZip([{ name: "a.txt", content: "ok" }]);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const centralAt = view.getUint32(bytes.length - 22 + 16, true);
+    view.setUint16(centralAt + 10, 9, true);
+
+    const error = await unzip(bytes).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ZipError);
+    expect((error as ZipError).message).toMatch(/bad entry/);
+  });
 });
