@@ -174,7 +174,17 @@ fn keys_survive_their_text_forms() {
     assert_eq!(again.public_key(), key.public_key());
     let public: PublicKey = format!("{}\n", key.public_key()).parse().unwrap();
     assert_eq!(public, key.public_key());
-    assert!(!format!("{key:?}").contains("PRIVATE"));
+    assert_eq!(format!("{key:?}"), "PrivateKey(..)");
+}
+
+#[test]
+fn bad_private_keys_are_refused() {
+    let pem = new_key().to_pem().unwrap();
+    let truncated = &pem[..pem.len() / 2];
+    for bad in ["", "not pem", truncated] {
+        let error = PrivateKey::from_pem(bad).unwrap_err();
+        assert_eq!(error.code(), "bad_private_key", "{} bytes", bad.len());
+    }
 }
 
 #[test]

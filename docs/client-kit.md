@@ -151,5 +151,6 @@ contents as the secret `UPDATE_KEY` of the GitHub environment `release` (require
 `update-key.pub` into the extension. Pass the secret by name as above, also when only the environment has it.
 
 The same steps run by hand: `node client/scripts/release.ts sign|publish` (its options are at the head of the file). A
-script of yours can import them from `@evocaslab/extension-store-client/sign` (Node only): `signRelease`,
-`publishRelease`, `checkReleaseTag`, `readPem`, `readKeyFile`, `expectNewer`.
+script of yours (bundled or run with a TypeScript runner, since Node will not run TypeScript from `node_modules`) can
+import them from `@evocaslab/extension-store-client/sign` (Node only): `signRelease`, `publishRelease`,
+`checkReleaseTag`, `readPem`, `readKeyFile`, `expectNewer`.

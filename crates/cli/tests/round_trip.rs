@@ -88,6 +88,21 @@ fn keygen_sign_and_verify_round_trip() {
     assert_eq!(verified["version"], "1.0.0");
     assert_eq!(verified["artifacts_checked"][0], "sample-tool.zip");
 
+    // A listed file that is not there, and one with other bytes of the same length.
+    let zip = dir.join("sample-tool.zip");
+    fs::remove_file(&zip).unwrap();
+    let (code, failed) = run(dir, &VERIFY);
+    assert_eq!((code, &failed["error"]["code"]), (2, &"file_error".into()));
+    let mut altered = ZIP.to_vec();
+    altered[0] ^= 1;
+    fs::write(&zip, altered).unwrap();
+    let (code, refused) = run(dir, &VERIFY);
+    assert_eq!(
+        (code, &refused["error"]["code"]),
+        (1, &"artifact_mismatch".into())
+    );
+    fs::write(&zip, ZIP).unwrap();
+
     // The same release is not an update of itself.
     let mut older = VERIFY.to_vec();
     older.extend(["--installed", "1.0.0"]);
