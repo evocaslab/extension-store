@@ -204,6 +204,33 @@ fn invalid_extension_ids_are_refused() {
     }
 }
 
+/// `document("1.2.0")` with one value replaced, signed with a new key, must be a malformed release.
+fn assert_malformed(pointer: &str, value: &serde_json::Value) {
+    let key = new_key();
+    let mut doc: serde_json::Value = serde_json::from_str(&document("1.2.0")).unwrap();
+    doc.pointer_mut(pointer).unwrap().clone_from(value);
+    let json = doc.to_string();
+    let signature = key.sign(json.as_bytes());
+    let error = check(&json, &signature, key.public_key(), "sample-tool", None).unwrap_err();
+    assert_eq!(error.code(), "malformed_release", "{pointer} = {value}");
+}
+
+#[test]
+fn an_empty_or_repeated_browser_list_is_refused() {
+    let browser = serde_json::json!({"name": "chromium", "min_version": "120"});
+    assert_malformed("/browsers", &serde_json::json!([]));
+    assert_malformed("/browsers", &serde_json::json!([browser, browser]));
+}
+
+#[test]
+fn an_artifact_digest_that_is_not_lower_case_hex_of_64_is_refused() {
+    let good = Sha256Digest::of(ZIP).to_string();
+    let short: String = good.chars().skip(1).collect();
+    for bad in [short.clone(), good.to_uppercase(), format!("g{short}")] {
+        assert_malformed("/artifacts/0/sha256", &serde_json::json!(bad));
+    }
+}
+
 #[test]
 fn duplicate_artifact_names_are_refused() {
     let key = new_key();
