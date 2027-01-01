@@ -23,7 +23,7 @@ import { checkForUpdate, downloadUpdate, StoreError } from "@evocaslab/extension
 
 const options = {
   baseUrl: "https://files.example.org/sample-tool", // holds release.json, release.json.sig and the zip
-  publicKey: UPDATE_PUBLIC_KEY, // base64 of update-key.pub, built into the extension
+  publicKey: UPDATE_PUBLIC_KEY, // the text of update-key.pub (without the newline), built into the extension
   extensionId: "sample-tool",
   channel: "stable" as const,
   installedVersion: browser.runtime.getManifest().version,
